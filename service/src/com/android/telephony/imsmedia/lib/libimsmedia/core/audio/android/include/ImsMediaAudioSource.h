@@ -27,6 +27,8 @@
 #include <media/NdkMediaCodec.h>
 #include <media/NdkMediaFormat.h>
 
+#define MAX_EVS_BW_STRLEN 5
+
 using android::sp;
 
 class ImsMediaAudioSource : public IImsMediaThread
@@ -120,7 +122,7 @@ private:
     void openAudioStream();
     void restartAudioStream();
     void queueInputBuffer(int16_t* buffer, uint32_t size);
-    void processOutputBuffer();
+    void dequeueOutputBuffer();
     static void audioErrorCallback(AAudioStream* stream, void* userData, aaudio_result_t error);
 
     std::mutex mMutexUplink;
@@ -134,7 +136,7 @@ private:
     uint32_t mSamplingRate;
     uint32_t mBufferSize;
     kEvsBandwidth mEvsBandwidth;
-    char mEvsbandwidthStr[5];
+    char mEvsbandwidthStr[MAX_EVS_BW_STRLEN];
     int32_t mEvsBitRate;
     int32_t mEvsChAwOffset;
     ImsMediaCondition mConditionExit;
