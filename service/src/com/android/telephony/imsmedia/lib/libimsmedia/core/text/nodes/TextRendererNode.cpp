@@ -20,7 +20,7 @@
 #include <ImsMediaTrace.h>
 
 /** Maximum waiting time when packet loss found */
-#define TEXT_LOSS_MAX_WAITING_TIME 1000
+#define TEXT_LOSS_MAX_WAITING_TIME (1000)
 
 TextRendererNode::TextRendererNode(BaseSessionCallback* callback) :
         JitterBufferControlNode(callback, IMS_MEDIA_TEXT)
@@ -74,19 +74,19 @@ bool TextRendererNode::IsSourceNode()
 
 void TextRendererNode::SetConfig(void* config)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return;
     }
 
     TextConfig* pConfig = reinterpret_cast<TextConfig*>(config);
     mCodecType = pConfig->getCodecType();
-    mRedundantRevel = pConfig->getRedundantLevel();
+    mRedundantLevel = pConfig->getRedundantLevel();
 }
 
 bool TextRendererNode::IsSameConfig(void* config)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return true;
     }
@@ -94,7 +94,7 @@ bool TextRendererNode::IsSameConfig(void* config)
     TextConfig* pConfig = reinterpret_cast<TextConfig*>(config);
 
     return (mCodecType == pConfig->getCodecType() &&
-            mRedundantRevel == pConfig->getRedundantLevel());
+            mRedundantLevel == pConfig->getRedundantLevel());
 }
 
 void TextRendererNode::ProcessData()
@@ -122,7 +122,7 @@ void TextRendererNode::ProcessData()
             break;
         }
 
-        if (data == NULL)
+        if (data == nullptr)
         {
             IMLOGD0("[ProcessData] invalid data");
             break;
@@ -160,8 +160,7 @@ void TextRendererNode::ProcessData()
                             kImsMediaEventNotifyRttReceived, reinterpret_cast<uint64_t>(text), 0);
 
                     uint16_t lostSeq = mLastPlayedSeq + (uint16_t)nIndex;
-                    IMLOGD_PACKET2(IM_PACKET_LOG_TEXT, "[ProcessData] LostSeq[%u], text[%s]",
-                            lostSeq, text->string());
+                    IMLOGD_PACKET1(IM_PACKET_LOG_TEXT, "[ProcessData] LostSeq[%u]", lostSeq);
                 }
             }
 

@@ -19,10 +19,10 @@
 #include <ImsMediaTimer.h>
 #include <ImsMediaTrace.h>
 
-#define AUDIO_JITTER_BUFFER_MIN_SIZE   3
-#define AUDIO_JITTER_BUFFER_MAX_SIZE   9
-#define AUDIO_JITTER_BUFFER_START_SIZE 4
-#define GET_SEQ_GAP(a, b)              ((uint16_t)a - (uint16_t)b)
+#define AUDIO_JITTER_BUFFER_MIN_SIZE   (3)
+#define AUDIO_JITTER_BUFFER_MAX_SIZE   (9)
+#define AUDIO_JITTER_BUFFER_START_SIZE (4)
+#define GET_SEQ_GAP(a, b)              ((uint16_t)(a) - (uint16_t)(b))
 
 AudioJitterBuffer::AudioJitterBuffer()
 {
@@ -101,7 +101,7 @@ void AudioJitterBuffer::SetJitterOptions(
     // do it later
     mBufferIgnoreSIDPacket = bIgnoreSID;
     mBufferImprovement = bImprovement;
-    mJitterAnalyser.SetJitterOptions(nReduceTH, nStepSize, zValue, bImprovement);
+    mJitterAnalyser.SetJitterOptions(nReduceTH, nStepSize, zValue);
 }
 
 void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t nBufferSize,
@@ -110,8 +110,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
 {
     (void)nDataType;
 
-    DataEntry currEntry;
-    memset(&currEntry, 0, sizeof(DataEntry));
+    DataEntry currEntry = DataEntry();
     currEntry.subtype = subtype;
     currEntry.pbBuffer = pbBuffer;
     currEntry.nBufferSize = nBufferSize;
@@ -142,10 +141,10 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
 
     if (mBufferIgnoreSIDPacket == false)
     {
-        jitter = mJitterAnalyser.calculateTransitTimeDifference(nTimestamp, arrivalTime);
+        jitter = mJitterAnalyser.CalculateTransitTimeDifference(nTimestamp, arrivalTime);
         mBaseTimestamp = currEntry.nTimestamp;
         mBaseArrivalTime = currEntry.arrivalTime;
-        mJitterAnalyser.BasePacketChange(mBaseTimestamp, mBaseArrivalTime);
+        mJitterAnalyser.UpdateBaseTimestamp(mBaseTimestamp, mBaseArrivalTime);
     }
     // TODO: remove mBufferIgnoreSIDPacket logic and the statements
     else if ((mBufferIgnoreSIDPacket == true) && !IsSID(currEntry.pbBuffer, currEntry.nBufferSize))
@@ -155,7 +154,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
         {
             mBaseTimestamp = currEntry.nTimestamp;
             mBaseArrivalTime = currEntry.arrivalTime;
-            mJitterAnalyser.BasePacketChange(mBaseTimestamp, mBaseArrivalTime);
+            mJitterAnalyser.UpdateBaseTimestamp(mBaseTimestamp, mBaseArrivalTime);
             mNeedToUpdateBasePacket = false;
         }
         else if (mBaseTimestamp > currEntry.nTimestamp || mBaseArrivalTime > currEntry.arrivalTime)
@@ -163,7 +162,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
             // rounding case (more consider case)
             mBaseTimestamp = currEntry.nTimestamp;
             mBaseArrivalTime = currEntry.arrivalTime;
-            mJitterAnalyser.BasePacketChange(mBaseTimestamp, mBaseArrivalTime);
+            mJitterAnalyser.UpdateBaseTimestamp(mBaseTimestamp, mBaseArrivalTime);
         }
         else
         {
@@ -172,7 +171,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
             {
                 mBaseTimestamp = currEntry.nTimestamp;
                 mBaseArrivalTime = currEntry.arrivalTime;
-                mJitterAnalyser.BasePacketChange(mBaseTimestamp, mBaseArrivalTime);
+                mJitterAnalyser.UpdateBaseTimestamp(mBaseTimestamp, mBaseArrivalTime);
             }
             else
             {  // compensation case
@@ -185,7 +184,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
             }
         }
 
-        jitter = mJitterAnalyser.calculateTransitTimeDifference(nTimestamp, arrivalTime);
+        jitter = mJitterAnalyser.CalculateTransitTimeDifference(nTimestamp, arrivalTime);
     }
 
     RtpPacket* packet = new RtpPacket();
@@ -203,7 +202,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
     packet->ssrc = mSsrc;
     packet->seqNum = nSeqNum;
     packet->jitter = jitter;
-    packet->delay = ImsMediaTimer::GetTimeInMilliSeconds();
+    packet->arrival = ImsMediaTimer::GetTimeInMilliSeconds();
     mCallback->SendEvent(kCollectPacketInfo, kStreamRtpRx, reinterpret_cast<uint64_t>(packet));
 
     if (nBufferSize == 0)
@@ -227,7 +226,7 @@ void AudioJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
         DataEntry* pEntry;
         mDataQueue.GetLast(&pEntry);
 
-        if (pEntry == NULL)
+        if (pEntry == nullptr)
         {
             return;
         }
@@ -266,7 +265,7 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
         if (psubtype)
             *psubtype = MEDIASUBTYPE_UNDEFINED;
         if (ppData)
-            *ppData = NULL;
+            *ppData = nullptr;
         if (pnDataSize)
             *pnDataSize = 0;
         if (pnTimestamp)
@@ -284,7 +283,7 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
     std::lock_guard<std::mutex> guard(mMutex);
 
     bool bWait = false;
-    DataEntry* pEntry = NULL;
+    DataEntry* pEntry = nullptr;
     bool bForceToPlay = false;
     mUpdateJitterBufferSize++;  // add code for no dtx
     mCheckUpdateJitterPacketCnt++;
@@ -311,7 +310,8 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
         if ((mWaiting == false && bWait == true) || mUpdateJitterBufferSize > 2 * 50)
         {
             uint32_t nPrev_jitterbufferSize = mCurrJitterBufferSize;
-            mCurrJitterBufferSize = mJitterAnalyser.GetJitterBufferSize(mCurrJitterBufferSize);
+            mCurrJitterBufferSize = mJitterAnalyser.GetNextJitterBufferSize(
+                    mCurrJitterBufferSize, ImsMediaTimer::GetTimeInMilliSeconds());
 
             if (mUpdateJitterBufferSize > 2 * 50)
             {  // 2s
@@ -331,7 +331,8 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
             // update mCurrJitterBufferSize
             if (mCheckUpdateJitterPacketCnt > 50 * mBufferUpdateDuration)
             {
-                mCurrJitterBufferSize = mJitterAnalyser.GetJitterBufferSize(mCurrJitterBufferSize);
+                mCurrJitterBufferSize = mJitterAnalyser.GetNextJitterBufferSize(
+                        mCurrJitterBufferSize, ImsMediaTimer::GetTimeInMilliSeconds());
                 mCheckUpdateJitterPacketCnt = 0;
             }
 
@@ -367,7 +368,7 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
             if (psubtype)
                 *psubtype = MEDIASUBTYPE_UNDEFINED;
             if (ppData)
-                *ppData = NULL;
+                *ppData = nullptr;
             if (pnDataSize)
                 *pnDataSize = 0;
             if (pnTimestamp)
@@ -415,7 +416,7 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
     {
         mDataQueue.Get(&pEntry);
 
-        if (pEntry == NULL)
+        if (pEntry == nullptr)
         {
             return false;
         }
@@ -630,7 +631,7 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
         mDeleteCount++;
     }
 
-    if (mDataQueue.Get(&pEntry) && pEntry != NULL &&
+    if (mDataQueue.Get(&pEntry) && pEntry != nullptr &&
             (pEntry->nTimestamp == mCurrPlayingTS || bForceToPlay ||
                     (pEntry->nTimestamp < TS_ROUND_QUARD && mCurrPlayingTS > 0xFFFF)))
     {
@@ -703,7 +704,7 @@ bool AudioJitterBuffer::Get(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_
         if (psubtype)
             *psubtype = MEDIASUBTYPE_UNDEFINED;
         if (ppData)
-            *ppData = NULL;
+            *ppData = nullptr;
         if (pnDataSize)
             *pnDataSize = 0;
         if (pnTimestamp)
@@ -754,7 +755,7 @@ void AudioJitterBuffer::CollectRxRtpStatus(int32_t seq, kRtpPacketStatus status)
 {
     IMLOGD_PACKET2(IM_PACKET_LOG_JITTER, "[CollectRxRtpStatus] seq[%d], status[%d]", seq, status);
 
-    if (mCallback != NULL)
+    if (mCallback != nullptr)
     {
         SessionCallbackParameter* param =
                 new SessionCallbackParameter(seq, status, ImsMediaTimer::GetTimeInMilliSeconds());
@@ -766,7 +767,7 @@ void AudioJitterBuffer::CollectJitterBufferStatus(int32_t currSize, int32_t maxS
     IMLOGD_PACKET2(IM_PACKET_LOG_JITTER, "[CollectJitterBufferStatus] currSize[%d], maxSize[%d]",
             currSize, maxSize);
 
-    if (mCallback != NULL)
+    if (mCallback != nullptr)
     {
         mCallback->SendEvent(kCollectJitterBufferSize, currSize, maxSize);
     }

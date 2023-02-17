@@ -21,20 +21,20 @@
 #include <ImsMediaVideoUtil.h>
 #include <ImsMediaTimer.h>
 
-#define DEFAULT_MAX_SAVE_FRAME_NUM          5
-#define DEFAULT_IDR_FRAME_CHECK_INTRERVAL   3
-#define DEFAULT_VIDEO_JITTER_IDR_WAIT_DELAY 200
-#define RTCPNACK_SEQ_INCREASE(seq)          (seq == 0xffff ? 0 : seq + 1)
-#define RTCPNACK_SEQ_ROUND_COMPARE(a, b)    ((a > b) && (a > 0xfff0) && (b < 0x000f))
-#define DEFAULT_PACKET_LOSS_MONITORING_TIME 5     // sec
-#define PACKET_LOSS_RATIO                   2     // percentage
-#define BITRATE_ADAPTIVE_RATIO              0.1f  // ratio
+#define DEFAULT_MAX_SAVE_FRAME_NUM          (5)
+#define DEFAULT_IDR_FRAME_CHECK_INTRERVAL   (3)
+#define DEFAULT_VIDEO_JITTER_IDR_WAIT_DELAY (200)
+#define RTCPNACK_SEQ_INCREASE(seq)          ((seq) == 0xffff ? 0 : (seq) + 1)
+#define RTCPNACK_SEQ_ROUND_COMPARE(a, b)    (((a) > (b)) && ((a) > 0xfff0) && ((b) < 0x000f))
+#define DEFAULT_PACKET_LOSS_MONITORING_TIME (5)     // sec
+#define PACKET_LOSS_RATIO                   (2)     // percentage
+#define BITRATE_ADAPTIVE_RATIO              (0.1f)  // ratio
 
 VideoJitterBuffer::VideoJitterBuffer() :
         BaseJitterBuffer()
 {
     // base member valuable
-    mCallback = NULL;
+    mCallback = nullptr;
     mCodecType = kVideoCodecAvc;
     mInitJitterBufferSize = 0;
     mMinJitterBufferSize = 0;
@@ -63,18 +63,18 @@ VideoJitterBuffer::VideoJitterBuffer() :
     mLossDuration = DEFAULT_PACKET_LOSS_MONITORING_TIME;
     mLossRateThreshold = 0;
     mCountTimerExpired = 0;
-    mTimer = NULL;
+    mTimer = nullptr;
 }
 
 VideoJitterBuffer::~VideoJitterBuffer()
 {
     InitLostPktList();
 
-    if (mTimer != NULL)
+    if (mTimer != nullptr)
     {
         IMLOGD0("[~VideoJitterBuffer] stop timer");
-        ImsMediaTimer::TimerStop(mTimer, NULL);
-        mTimer = NULL;
+        ImsMediaTimer::TimerStop(mTimer, nullptr);
+        mTimer = nullptr;
     }
 }
 
@@ -106,9 +106,9 @@ void VideoJitterBuffer::InitLostPktList()
 
     while (!mLostPktList.empty())
     {
-        LostPktEntry* entry = mLostPktList.front();
+        LostPacket* entry = mLostPktList.front();
 
-        if (entry != NULL)
+        if (entry != nullptr)
         {
             delete entry;
         }
@@ -139,7 +139,7 @@ void VideoJitterBuffer::StartTimer(uint32_t time, uint32_t rate)
 {
     IMLOGD2("[StartTimer] time[%d], rate[%u]", time, rate);
 
-    if (mTimer == NULL)
+    if (mTimer == nullptr)
     {
         IMLOGD0("[StartTimer] timer start");
         mTimer = ImsMediaTimer::TimerStart(1000, true, OnTimer, this);
@@ -148,16 +148,16 @@ void VideoJitterBuffer::StartTimer(uint32_t time, uint32_t rate)
 
 void VideoJitterBuffer::StopTimer()
 {
-    if (mTimer != NULL)
+    if (mTimer != nullptr)
     {
         IMLOGD0("[StopTimer] stop timer");
 
-        if (ImsMediaTimer::TimerStop(mTimer, NULL) == false)
+        if (ImsMediaTimer::TimerStop(mTimer, nullptr) == false)
         {
             IMLOGE0("[StopTimer] stop timer error");
         }
 
-        mTimer = NULL;
+        mTimer = nullptr;
     }
 }
 
@@ -171,8 +171,7 @@ void VideoJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
         uint32_t nTimestamp, bool bMark, uint32_t nSeqNum, ImsMediaSubType eDataType,
         uint32_t arrivalTime)
 {
-    DataEntry currEntry;
-    memset(&currEntry, 0, sizeof(DataEntry));
+    DataEntry currEntry = DataEntry();
 
     if (subtype == MEDIASUBTYPE_REFRESHED)
     {
@@ -233,7 +232,7 @@ void VideoJitterBuffer::Add(ImsMediaSubType subtype, uint8_t* pbBuffer, uint32_t
         DataEntry* pEntry;
         mDataQueue.GetLast(&pEntry);
 
-        if (pEntry == NULL)
+        if (pEntry == nullptr)
         {
             return;
         }
@@ -311,7 +310,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
 {
     (void)pnChecker;
 
-    DataEntry* pEntry = NULL;
+    DataEntry* pEntry = nullptr;
     bool bValidPacket = false;
     std::lock_guard<std::mutex> guard(mMutex);
 
@@ -426,7 +425,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
                             DataEntry* pValidEntry;
                             mDataQueue.GetAt(i, &pValidEntry);
 
-                            if (pValidEntry == NULL)
+                            if (pValidEntry == nullptr)
                             {
                                 return false;
                             }
@@ -453,7 +452,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
 
             mDataQueue.Get(&pEntry);
 
-            if (pEntry == NULL)
+            if (pEntry == nullptr)
                 return false;
 
             if (pEntry->bValid == false)
@@ -474,7 +473,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
                     mDataQueue.Delete();
                     mDataQueue.Get(&pEntry);  // next packet
 
-                    if (pEntry == NULL)
+                    if (pEntry == nullptr)
                     {
                         break;
                     }
@@ -494,7 +493,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
         {
             mDataQueue.Get(&pEntry);
 
-            if (pEntry == NULL)
+            if (pEntry == nullptr)
             {
                 return false;
             }
@@ -514,11 +513,8 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
 
         uint32_t nCurrTime = ImsMediaTimer::GetTimeInMilliSeconds();
 
-        if (mLastPlayedTimestamp == 0 || mLastPlayedTime == 0)
-        {
-            bValidPacket = true;
-        }
-        else if (pEntry->nTimestamp == mLastPlayedTimestamp)
+        if (mLastPlayedTimestamp == 0 || mLastPlayedTime == 0 ||
+                pEntry->nTimestamp == mLastPlayedTimestamp)
         {
             bValidPacket = true;
         }
@@ -574,7 +570,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
         bValidPacket = false;
     }
 
-    if (bValidPacket && pEntry != NULL)
+    if (bValidPacket && pEntry != nullptr)
     {
         if (subtype)
             *subtype = pEntry->subtype;
@@ -603,7 +599,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
         if (subtype)
             *subtype = MEDIASUBTYPE_UNDEFINED;
         if (ppData)
-            *ppData = NULL;
+            *ppData = nullptr;
         if (pnDataSize)
             *pnDataSize = 0;
         if (pnTimestamp)
@@ -621,7 +617,7 @@ bool VideoJitterBuffer::Get(ImsMediaSubType* subtype, uint8_t** ppData, uint32_t
 
 void VideoJitterBuffer::CheckValidIDR(DataEntry* pIDREntry)
 {
-    if (pIDREntry == NULL)
+    if (pIDREntry == nullptr)
     {
         return;
     }
@@ -648,7 +644,7 @@ void VideoJitterBuffer::Delete()
     std::lock_guard<std::mutex> guard(mMutex);
     mDataQueue.Get(&pEntry);
 
-    if (pEntry == NULL)
+    if (pEntry == nullptr)
     {
         return;
     }
@@ -672,54 +668,33 @@ uint32_t VideoJitterBuffer::GetCount()
 
 bool VideoJitterBuffer::CheckHeader(uint8_t* pbBuffer)
 {
-    bool ret = false;
-    switch (mCodecType)
+    if (pbBuffer == nullptr)
     {
-        case kVideoCodecAvc:
-            // check start code
-            if ((pbBuffer[0] == 0x00 && pbBuffer[1] == 0x00 && pbBuffer[2] == 0x00) ||
-                    (pbBuffer[0] == 0x00 && pbBuffer[1] == 0x00 && pbBuffer[2] == 0x01))
-            {
-                ret = true;
-            }
-            else
-            {
-                ret = false;
-            }
-            break;
-        case kVideoCodecHevc: /* [HEVC] check H.265 start code */
-            // check start code
-            if ((pbBuffer[0] == 0x00 && pbBuffer[1] == 0x00 && pbBuffer[2] == 0x00) ||
-                    (pbBuffer[0] == 0x00 && pbBuffer[1] == 0x00 && pbBuffer[2] == 0x01))
-            {
-                ret = true;
-            }
-            else
-            {
-                ret = false;
-            }
-            break;
-        default:
-            ret = true;
-            IMLOGE1("[CheckHeader] Invalid video codec type %u", mCodecType);
+        return false;
     }
 
-    IMLOGD_PACKET5(IM_PACKET_LOG_JITTER, "[CheckHeader] ret[%u] %02X %02X %02X %02X ", ret,
-            pbBuffer[0], pbBuffer[1], pbBuffer[2], pbBuffer[3]);
-
-    return ret;
+    // check start code
+    if ((pbBuffer[0] == 0x00 && pbBuffer[1] == 0x00 && pbBuffer[2] == 0x00) ||
+            (pbBuffer[0] == 0x00 && pbBuffer[1] == 0x00 && pbBuffer[2] == 0x01))
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
 }
 
 void VideoJitterBuffer::RemovePacketFromLostList(uint16_t seqNum, bool bRemoveOldPacket)
 {
-    LostPktEntry* pEntry = NULL;
-    std::list<LostPktEntry*>::iterator it = mLostPktList.begin();
+    LostPacket* pEntry = nullptr;
+    std::list<LostPacket*>::iterator it = mLostPktList.begin();
 
     while (it != mLostPktList.end())
     {
         pEntry = *it;
 
-        if (pEntry == NULL)
+        if (pEntry == nullptr)
         {
             mLostPktList.erase(it++);
             continue;
@@ -824,15 +799,15 @@ void VideoJitterBuffer::CheckPacketLoss(uint16_t seqNum, uint16_t nLastRecvPkt)
 bool VideoJitterBuffer::UpdateLostPacketList(
         uint16_t lostSeq, uint16_t* countSecondNack, uint16_t* nPLIPkt, bool* bPLIPkt)
 {
-    LostPktEntry* foundLostPacket = NULL;
+    LostPacket* foundLostPacket = nullptr;
     auto result = std::find_if(mLostPktList.begin(), mLostPktList.end(),
-            [lostSeq, &foundLostPacket](LostPktEntry* entry)
+            [lostSeq, &foundLostPacket](LostPacket* entry)
             {
                 foundLostPacket = entry;
                 return (entry->seqNum == lostSeq);
             });
 
-    if (result != mLostPktList.end() && foundLostPacket != NULL)
+    if (result != mLostPktList.end() && foundLostPacket != nullptr)
     {
         return UpdateNackStatus(foundLostPacket, lostSeq, countSecondNack, nPLIPkt, bPLIPkt);
     }
@@ -840,33 +815,33 @@ bool VideoJitterBuffer::UpdateLostPacketList(
     IMLOGD_PACKET2(IM_PACKET_LOG_JITTER, "[UpdateLostPacketList] add lost seq[%u], queue size[%d]",
             lostSeq, mLostPktList.size());
 
-    LostPktEntry* entry =
-            new LostPktEntry(lostSeq, ImsMediaTimer::GetTimeInMilliSeconds(), kRequestSendNackNone);
+    LostPacket* entry =
+            new LostPacket(lostSeq, ImsMediaTimer::GetTimeInMilliSeconds(), kRequestSendNackNone);
     mLostPktList.push_back(entry);
     mNumLossPacket++;
     return false;
 }
 
-bool VideoJitterBuffer::UpdateNackStatus(LostPktEntry* pEntry, uint16_t lostSeq,
+bool VideoJitterBuffer::UpdateNackStatus(LostPacket* pEntry, uint16_t lostSeq,
         uint16_t* countSecondNack, uint16_t* nPLIPkt, bool* bPLIPkt)
 {
     /**
      * Send initial NACK if there is error in decoding frame due to packet loss
      */
-    if (pEntry->param2 == kRequestSendNackNone)
+    if (pEntry->option == kRequestSendNackNone)
     {
-        if ((ImsMediaTimer::GetTimeInMilliSeconds() - pEntry->param1) < mFrameInterval)
+        if ((ImsMediaTimer::GetTimeInMilliSeconds() - pEntry->markedTime) < mFrameInterval)
         {
             return false;
         }
 
-        pEntry->param1 = ImsMediaTimer::GetTimeInMilliSeconds();
-        pEntry->param2 = kRequestInitialNack;
+        pEntry->markedTime = ImsMediaTimer::GetTimeInMilliSeconds();
+        pEntry->option = kRequestInitialNack;
         IMLOGD_PACKET1(IM_PACKET_LOG_JITTER, "[UpdateNackStatus] initial NACK, seq[%u]", lostSeq);
         return true;
     }
 
-    if ((ImsMediaTimer::GetTimeInMilliSeconds() - pEntry->param1) < mResponseWaitTime)
+    if ((ImsMediaTimer::GetTimeInMilliSeconds() - pEntry->markedTime) < mResponseWaitTime)
     {
         return false;
     }
@@ -874,29 +849,29 @@ bool VideoJitterBuffer::UpdateNackStatus(LostPktEntry* pEntry, uint16_t lostSeq,
     /**
      * Send Second NACK if there is first packet still not arrived within RWT duration
      */
-    if (pEntry->param2 == kRequestInitialNack)
+    if (pEntry->option == kRequestInitialNack)
     {
         (*countSecondNack)++;
-        pEntry->param1 = ImsMediaTimer::GetTimeInMilliSeconds();
-        pEntry->param2 = kRequestSecondNack;
+        pEntry->markedTime = ImsMediaTimer::GetTimeInMilliSeconds();
+        pEntry->option = kRequestSecondNack;
         IMLOGD_PACKET1(IM_PACKET_LOG_JITTER, "[UpdateNackStatus] second NACK, seq[%u]", lostSeq);
         return true;
     }
-    else if (pEntry->param2 == kRequestSecondNack)
+    else if (pEntry->option == kRequestSecondNack)
     {
         /**
          * Send PLI if the recovery picture does not arrived within two RWT duration
          */
         *nPLIPkt = lostSeq;
         *bPLIPkt = true;
-        pEntry->param1 = ImsMediaTimer::GetTimeInMilliSeconds();
-        pEntry->param2 = kRequestPli;
+        pEntry->markedTime = ImsMediaTimer::GetTimeInMilliSeconds();
+        pEntry->option = kRequestPli;
         IMLOGD_PACKET1(IM_PACKET_LOG_JITTER, "[UpdateNackStatus] request PLI seq[%u]", lostSeq);
     }
-    else if (pEntry->param2 == kRequestPli)
+    else if (pEntry->option == kRequestPli)
     {
         *nPLIPkt = lostSeq;
-        pEntry->param1 = ImsMediaTimer::GetTimeInMilliSeconds();
+        pEntry->markedTime = ImsMediaTimer::GetTimeInMilliSeconds();
     }
 
     return false;
@@ -944,7 +919,7 @@ void VideoJitterBuffer::OnTimer(hTimerHandler hTimer, void* pUserData)
     (void)hTimer;
     VideoJitterBuffer* jitter = reinterpret_cast<VideoJitterBuffer*>(pUserData);
 
-    if (jitter != NULL)
+    if (jitter != nullptr)
     {
         jitter->ProcessTimer();
     }
@@ -968,7 +943,8 @@ void VideoJitterBuffer::ProcessTimer()
     mAccumulatedPacketSize = 0;
 
     /** calculate loss rate in every seconds */
-    double lossRate = mNumLossPacket * 100 / (mNumAddedPacket + mNumLossPacket);
+    double lossRate =
+            static_cast<double>(mNumLossPacket) * 100 / (mNumAddedPacket + mNumLossPacket);
 
     IMLOGD3("[ProcessTimer] rate[%lf], lossPackets[%d], addedPackets[%d]", lossRate, mNumLossPacket,
             mNumAddedPacket);

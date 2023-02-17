@@ -30,10 +30,13 @@ RtcpConfig::~RtcpConfig() {}
 
 RtcpConfig& RtcpConfig::operator=(const RtcpConfig& config)
 {
-    this->canonicalName = String8(config.canonicalName.string());
-    this->transmitPort = config.transmitPort;
-    this->intervalSec = config.intervalSec;
-    this->rtcpXrBlockTypes = config.rtcpXrBlockTypes;
+    if (this != &config)
+    {
+        this->canonicalName = String8(config.canonicalName.string());
+        this->transmitPort = config.transmitPort;
+        this->intervalSec = config.intervalSec;
+        this->rtcpXrBlockTypes = config.rtcpXrBlockTypes;
+    }
     return *this;
 }
 
@@ -54,7 +57,7 @@ bool RtcpConfig::operator!=(const RtcpConfig& config) const
 status_t RtcpConfig::writeToParcel(Parcel* out) const
 {
     status_t err;
-    if (out == NULL)
+    if (out == nullptr)
     {
         return BAD_VALUE;
     }
@@ -90,7 +93,7 @@ status_t RtcpConfig::writeToParcel(Parcel* out) const
 status_t RtcpConfig::readFromParcel(const Parcel* in)
 {
     status_t err;
-    if (in == NULL)
+    if (in == nullptr)
     {
         return BAD_VALUE;
     }
@@ -125,7 +128,7 @@ status_t RtcpConfig::readFromParcel(const Parcel* in)
     return NO_ERROR;
 }
 
-void RtcpConfig::setCanonicalName(String8 name)
+void RtcpConfig::setCanonicalName(const String8& name)
 {
     canonicalName = name;
 }

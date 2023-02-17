@@ -17,30 +17,24 @@
 #include <RtcpXrPacket.h>
 #include <gtest/gtest.h>
 
-#define NTP2MSEC 65.555555
-
 TEST(RtcpXrPacketTest, TestGetSetMethods)
 {
     RtcpXrPacket objRtcpXrPacket;
 
     RtcpHeader objRtcpHeader;
+    RtpDt_UChar pRtcpBuff[] = {0x81, 0xc8, 0x00, 0x06, 0x59, 0x09, 0x41, 0x02};
+    objRtcpHeader.decodeRtcpHeader(pRtcpBuff, sizeof(pRtcpBuff));
     objRtcpXrPacket.setRtcpHdrInfo(objRtcpHeader);
     RtcpHeader* pRet = objRtcpXrPacket.getRtcpHdrInfo();
-    ASSERT_TRUE(pRet != NULL);
-    EXPECT_EQ(memcmp(pRet, &objRtcpHeader, sizeof(RtcpHeader)), 0);
-
-    objRtcpXrPacket.setRTTD(0xAAAAAAAA);
-    EXPECT_EQ(objRtcpXrPacket.getRTTD(), 0xAAAAAAAA);
-
-    objRtcpXrPacket.setRttdOffset(0xAAAA);
-    EXPECT_EQ(objRtcpXrPacket.getRttdOffset(), 0xAAAA);
+    ASSERT_TRUE(pRet != nullptr);
+    EXPECT_EQ(*pRet, objRtcpHeader);
 
     uint8_t testReport[] = {0xe6, 0x5f, 0xa5, 0x31, 0x53, 0x91, 0x24, 0xc2, 0x00, 0x04, 0x01};
 
     RtpBuffer* pTestReportBuf = new RtpBuffer(sizeof(testReport), testReport);
     objRtcpXrPacket.setReportBlk(pTestReportBuf);
     RtpBuffer* pRetReportBuf = objRtcpXrPacket.getReportBlk();
-    ASSERT_TRUE(pRetReportBuf != NULL);
+    ASSERT_TRUE(pRetReportBuf != nullptr);
     EXPECT_EQ(
             memcmp(pTestReportBuf->getBuffer(), pRetReportBuf->getBuffer(), sizeof(testReport)), 0);
     EXPECT_EQ(pRetReportBuf->getLength(), sizeof(testReport));
@@ -59,10 +53,9 @@ TEST(RtcpXrPacketTest, TestDecodeXrPacket)
 
 TEST(RtcpXrPacketTest, TestFormXrPacket)
 {
-    RtpBuffer objRtcpPktBuf(64, NULL);
+    RtpBuffer objRtcpPktBuf(64, nullptr);
     objRtcpPktBuf.setLength(0);
     RtcpXrPacket objRtcpXrPacket;
-    objRtcpXrPacket.setRttdOffset(2 * NTP2MSEC);
 
     RtcpHeader header;
     header.setVersion(2);
@@ -80,7 +73,7 @@ TEST(RtcpXrPacketTest, TestFormXrPacket)
     EXPECT_EQ(res, RTP_SUCCESS);
 
     RtpDt_UChar* buf = objRtcpPktBuf.getBuffer();
-    ASSERT_TRUE(buf != NULL);
+    ASSERT_TRUE(buf != nullptr);
     RtpDt_UChar expectedBuf[] = {
             0X81, 0XCF, 0X00, 0X02, 0X01, 0X02, 0X03, 0X04, 0XE6, 0X5F, 0XA5, 0X31};
 

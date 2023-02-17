@@ -17,10 +17,11 @@
 #include <AudioManager.h>
 #include <ImsMediaTrace.h>
 #include <ImsMediaNetworkUtil.h>
+#include <MediaQualityStatus.h>
 
 using namespace android;
 
-AudioManager* AudioManager::sManager = NULL;
+AudioManager* AudioManager::sManager = nullptr;
 
 AudioManager::AudioManager() {}
 
@@ -28,7 +29,7 @@ AudioManager::~AudioManager() {}
 
 AudioManager* AudioManager::getInstance()
 {
-    if (sManager == NULL)
+    if (sManager == nullptr)
     {
         sManager = new AudioManager();
     }
@@ -96,7 +97,8 @@ ImsMediaResult AudioManager::modifySession(int sessionId, AudioConfig* config)
     IMLOGI1("[modifySession] sessionId[%d]", sessionId);
     if (session != mSessions.end())
     {
-        if ((session->second)->IsGraphAlreadyExist(config))
+        if ((session->second)->IsGraphAlreadyExist(config) ||
+                (session->second)->getGraphSize(kStreamRtpTx) == 0)
         {
             return (session->second)->startGraph(config);
         }
@@ -289,7 +291,7 @@ void AudioManager::RequestHandler::processEvent(
         case kAudioOpenSession:
         {
             EventParamOpenSession* param = reinterpret_cast<EventParamOpenSession*>(paramA);
-            if (param != NULL)
+            if (param != nullptr)
             {
                 AudioConfig* pConfig = reinterpret_cast<AudioConfig*>(param->mConfig);
                 result = AudioManager::getInstance()->openSession(
@@ -308,7 +310,7 @@ void AudioManager::RequestHandler::processEvent(
 
                 delete param;
 
-                if (pConfig != NULL)
+                if (pConfig != nullptr)
                 {
                     delete pConfig;
                 }
@@ -357,7 +359,7 @@ void AudioManager::RequestHandler::processEvent(
         case kAudioDeleteConfig:
         {
             AudioConfig* config = reinterpret_cast<AudioConfig*>(paramA);
-            if (config != NULL)
+            if (config != nullptr)
             {
                 AudioManager::getInstance()->deleteConfig(static_cast<int>(sessionId), config);
                 delete config;
@@ -367,7 +369,7 @@ void AudioManager::RequestHandler::processEvent(
         case kAudioSendDtmf:
         {
             EventParamDtmf* param = reinterpret_cast<EventParamDtmf*>(paramA);
-            if (param != NULL)
+            if (param != nullptr)
             {
                 AudioManager::getInstance()->sendDtmf(
                         static_cast<int>(sessionId), param->digit, param->duration);
@@ -381,7 +383,7 @@ void AudioManager::RequestHandler::processEvent(
         case kAudioSetMediaQualityThreshold:
         {
             MediaQualityThreshold* threshold = reinterpret_cast<MediaQualityThreshold*>(paramA);
-            if (threshold != NULL)
+            if (threshold != nullptr)
             {
                 AudioManager::getInstance()->setMediaQualityThreshold(
                         static_cast<int>(sessionId), threshold);
@@ -432,7 +434,7 @@ void AudioManager::ResponseHandler::processEvent(
             parcel.writeInt32(event);
             parcel.writeInt32(paramA);  // result
             AudioConfig* config = reinterpret_cast<AudioConfig*>(paramB);
-            if (config != NULL)
+            if (config != nullptr)
             {
                 config->writeToParcel(&parcel);
                 AudioManager::getInstance()->sendResponse(sessionId, parcel);
@@ -444,7 +446,7 @@ void AudioManager::ResponseHandler::processEvent(
         {
             parcel.writeInt32(event);
             AudioConfig* config = reinterpret_cast<AudioConfig*>(paramA);
-            if (config != NULL)
+            if (config != nullptr)
             {
                 config->writeToParcel(&parcel);
                 AudioManager::getInstance()->sendResponse(sessionId, parcel);
@@ -455,30 +457,32 @@ void AudioManager::ResponseHandler::processEvent(
         case kAudioRtpHeaderExtensionInd:
             // TODO : add implementation
             break;
-        case kAudioMediaInactivityInd:
+        case kAudioMediaQualityStatusInd:
+        {
             parcel.writeInt32(event);
-            parcel.writeInt32(static_cast<int>(paramA));  // type
-            AudioManager::getInstance()->sendResponse(sessionId, parcel);
-            break;
-        case kAudioPacketLossInd:
-            parcel.writeInt32(event);
-            parcel.writeInt32(static_cast<int>(paramA));  // loss rate
-            AudioManager::getInstance()->sendResponse(sessionId, parcel);
-            break;
-        case kAudioJitterInd:
-            parcel.writeInt32(event);
-            parcel.writeInt32(static_cast<int>(paramA));  // jitter
-            AudioManager::getInstance()->sendResponse(sessionId, parcel);
-            break;
+            MediaQualityStatus* status = reinterpret_cast<MediaQualityStatus*>(paramA);
+            if (status != nullptr)
+            {
+                status->writeToParcel(&parcel);
+                AudioManager::getInstance()->sendResponse(sessionId, parcel);
+                delete status;
+            }
+        }
+        break;
         case kAudioTriggerAnbrQueryInd:
-        case kAudioDtmfReceivedInd:
             /** TODO: add implementation */
+            break;
+        case kAudioDtmfReceivedInd:
+            parcel.writeInt32(event);
+            parcel.writeByte(static_cast<uint8_t>(paramA));
+            parcel.writeInt32(static_cast<int>(paramB));
+            AudioManager::getInstance()->sendResponse(sessionId, parcel);
             break;
         case kAudioCallQualityChangedInd:
         {
             parcel.writeInt32(event);
-            MediaQuality* quality = reinterpret_cast<MediaQuality*>(paramA);
-            if (quality != NULL)
+            CallQuality* quality = reinterpret_cast<CallQuality*>(paramA);
+            if (quality != nullptr)
             {
                 quality->writeToParcel(&parcel);
                 AudioManager::getInstance()->sendResponse(sessionId, parcel);

@@ -28,7 +28,7 @@
 class IVideoSourceNode : public BaseNode, IVideoSourceCallback
 {
 public:
-    IVideoSourceNode(BaseSessionCallback* callback = NULL);
+    IVideoSourceNode(BaseSessionCallback* callback = nullptr);
     virtual ~IVideoSourceNode();
     virtual kBaseNodeId GetNodeId();
     virtual ImsMediaResult Start();
@@ -63,7 +63,7 @@ protected:
     uint32_t mHeight;
     uint32_t mFramerate;
     uint32_t mBitrate;
-    uint32_t mSamplingRate;
+    int8_t mSamplingRate;
     uint32_t mIntraInterval;
     android::String8 mImagePath;
     uint32_t mDeviceOrientation;

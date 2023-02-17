@@ -32,6 +32,7 @@ IAudioSourceNode::IAudioSourceNode(BaseSessionCallback* callback) :
     mCodecMode = 0;
     mRunningCodecMode = 0;
     mFirstFrame = false;
+    mMediaDirection = 0;
 }
 
 IAudioSourceNode::~IAudioSourceNode() {}
@@ -52,11 +53,11 @@ ImsMediaResult IAudioSourceNode::Start()
         mRunningCodecMode = ImsMediaAudioUtil::GetMaximumAmrMode(mCodecMode);
         mAudioSource->SetPtime(mPtime);
         mAudioSource->SetSamplingRate(mSamplingRate * 1000);
+        mAudioSource->SetMediaDirection(mMediaDirection);
 
         if (mCodecType == kAudioCodecEvs)
         {
-            mAudioSource->SetEvsBandwidth(
-                    (kEvsBandwidth)ImsMediaAudioUtil::FindMaxEvsBandwidthFromRange(mEvsBandwidth));
+            mAudioSource->SetEvsBandwidth((int32_t)mEvsBandwidth);
             mAudioSource->SetEvsChAwOffset(mEvsChAwOffset);
             mRunningCodecMode = ImsMediaAudioUtil::GetMaximumEvsMode(mCodecMode);
             mAudioSource->SetEvsBitRate(
@@ -103,7 +104,7 @@ bool IAudioSourceNode::IsSourceNode()
 
 void IAudioSourceNode::SetConfig(void* config)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return;
     }
@@ -118,17 +119,19 @@ void IAudioSourceNode::SetConfig(void* config)
     else if (mCodecType == kAudioCodecEvs)
     {
         mCodecMode = pConfig->getEvsParams().getEvsMode();
-        mEvsBandwidth = (kEvsBandwidth)pConfig->getEvsParams().getEvsBandwidth();
+        mEvsBandwidth = ImsMediaAudioUtil::FindMaxEvsBandwidthFromRange(
+                pConfig->getEvsParams().getEvsBandwidth());
         mEvsChAwOffset = pConfig->getEvsParams().getChannelAwareMode();
     }
 
+    mMediaDirection = pConfig->getMediaDirection();
     mSamplingRate = pConfig->getSamplingRateKHz();
     mPtime = pConfig->getPtimeMillis();
 }
 
 bool IAudioSourceNode::IsSameConfig(void* config)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return true;
     }
@@ -140,14 +143,18 @@ bool IAudioSourceNode::IsSameConfig(void* config)
         if (mCodecType == kAudioCodecAmr || mCodecType == kAudioCodecAmrWb)
         {
             return (mCodecMode == pConfig->getAmrParams().getAmrMode() &&
-                    mSamplingRate == pConfig->getSamplingRateKHz());
+                    mSamplingRate == pConfig->getSamplingRateKHz() &&
+                    mMediaDirection == pConfig->getMediaDirection());
         }
         else if (mCodecType == kAudioCodecEvs)
         {
             return (mCodecMode == pConfig->getEvsParams().getEvsMode() &&
-                    mEvsBandwidth == (kEvsBandwidth)pConfig->getEvsParams().getEvsBandwidth() &&
+                    mEvsBandwidth ==
+                            ImsMediaAudioUtil::FindMaxEvsBandwidthFromRange(
+                                    pConfig->getEvsParams().getEvsBandwidth()) &&
                     mEvsChAwOffset == pConfig->getEvsParams().getChannelAwareMode() &&
-                    mSamplingRate == pConfig->getSamplingRateKHz());
+                    mSamplingRate == pConfig->getSamplingRateKHz() &&
+                    mMediaDirection == pConfig->getMediaDirection());
         }
     }
 
@@ -171,7 +178,7 @@ void IAudioSourceNode::ProcessCmr(uint32_t cmr)
 {
     IMLOGD1("[ProcessCmr] cmr[%d]", cmr);
 
-    if (mAudioSource == NULL)
+    if (mAudioSource == nullptr)
     {
         return;
     }

@@ -40,14 +40,14 @@ static uint IM_remove_log = 1;
         vsnprintf(szBuffer, TRACEMAXSTRING, format, args); \
         va_end(args);                                      \
         android_printLog(IMLOGTYPE, TAG, "%s", szBuffer);  \
-        FILE* fp_IM_log = NULL;                            \
+        FILE* fp_IM_log = nullptr;                         \
         if (IM_remove_log)                                 \
         {                                                  \
             remove(IM_LOG_FILE);                           \
             IM_remove_log = 0;                             \
         }                                                  \
         fp_IM_log = fopen(IM_LOG_FILE, "a+");              \
-        if (fp_IM_log != NULL)                             \
+        if (fp_IM_log != nullptr)                          \
         {                                                  \
             fprintf(fp_IM_log, "%s", szBuffer);            \
             fclose(fp_IM_log);                             \
@@ -173,38 +173,12 @@ void ImsMediaTrace::IMLOGD_BINARY(const char* msg, const char* s, int length)
     }
 }
 
-char* IM_Strrchr(char* pszSrc, char cChar)
-{
-    char* pszDest = NULL;
-    do
-    {
-        if (*pszSrc == cChar)
-        {
-            pszDest = reinterpret_cast<char*>(pszSrc);
-        }
-
-        if (*pszSrc == 0)
-        {
-            break;
-        }
-        pszSrc++;
-    } while (1);
-    return (pszDest);
-}
-
 char* ImsMediaTrace::IM_StripFileName(char* pcFileName)
 {
-    char* pcTemp = NULL;
-    pcTemp = IM_Strrchr(pcFileName, '/');
+    char* pcTemp = nullptr;
+    pcTemp = strrchr(pcFileName, '/');
 
-    if (pcTemp)
-    {
-        pcTemp++;
-    }
-    else
-    {
-        pcTemp = pcFileName;
-    }
+    (pcTemp != nullptr) ? pcTemp++ : pcTemp = pcFileName;
 
     return pcTemp;
 }

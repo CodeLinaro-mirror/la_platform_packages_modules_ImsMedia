@@ -77,6 +77,7 @@ TEST_F(RtcpHeaderTest, TestReceptionReportCount)
 
     // Positive case: value within limits.
     res = rtcpHeader.setReceptionReportCount(MAX_RECEPTION_REPORT_COUNT);
+    EXPECT_EQ(res, eRTP_TRUE);
     EXPECT_EQ(rtcpHeader.getReceptionReportCount(), MAX_RECEPTION_REPORT_COUNT);
 }
 
@@ -148,7 +149,7 @@ TEST_F(RtcpHeaderTest, TestFormRtcpHeader)
     rtcpHeader.setPacketType(200);
     rtcpHeader.setLength(28);
     rtcpHeader.setSsrc(0xFFFFFFFF);
-    RtpBuffer rtpBuffer(16, NULL);
+    RtpBuffer rtpBuffer(16, nullptr);
     rtpBuffer.setLength(0);
     rtcpHeader.formRtcpHeader(&rtpBuffer);
 

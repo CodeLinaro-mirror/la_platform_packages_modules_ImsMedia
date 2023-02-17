@@ -26,22 +26,22 @@ class VideoStreamGraph : public BaseStreamGraph
 public:
     VideoStreamGraph(BaseSessionCallback* callback, int localFd = 0) :
             BaseStreamGraph(callback, localFd),
-            mConfig(NULL)
+            mConfig(nullptr)
     {
     }
 
     virtual ~VideoStreamGraph()
     {
-        if (mConfig != NULL)
+        if (mConfig != nullptr)
         {
             delete mConfig;
-            mConfig = NULL;
+            mConfig = nullptr;
         }
     }
 
     virtual bool isSameGraph(RtpConfig* config)
     {
-        if (config == NULL || mConfig == NULL)
+        if (config == nullptr || mConfig == nullptr)
         {
             return false;
         }
@@ -50,12 +50,7 @@ public:
                 mConfig->getRemotePort() == config->getRemotePort());
     }
 
-    virtual bool OnEvent(int32_t type, uint64_t param1, uint64_t param2) = 0;
-
 protected:
-    virtual ImsMediaResult create(RtpConfig* config) = 0;
-    virtual ImsMediaResult update(RtpConfig* config) = 0;
-
     VideoConfig* mConfig;
 };
 

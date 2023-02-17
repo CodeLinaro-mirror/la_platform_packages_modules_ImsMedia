@@ -27,19 +27,19 @@
 #include <utils/Errors.h>
 #include <thread>
 
-#define AAUDIO_STATE_TIMEOUT_NANO 100 * 1000000L
-#define NUM_FRAMES_PER_SEC        50
-#define DEFAULT_SAMPLING_RATE     8000
-#define CODEC_TIMEOUT_NANO        100000
+#define AAUDIO_STATE_TIMEOUT_NANO (100 * 1000000L)
+#define NUM_FRAMES_PER_SEC        (50)
+#define DEFAULT_SAMPLING_RATE     (8000)
+#define CODEC_TIMEOUT_NANO        (100000)
 
 using namespace android;
 
 ImsMediaAudioSource::ImsMediaAudioSource()
 {
-    mAudioStream = NULL;
-    mCodec = NULL;
-    mFormat = NULL;
-    mCallback = NULL;
+    mAudioStream = nullptr;
+    mCodec = nullptr;
+    mFormat = nullptr;
+    mCallback = nullptr;
     mCodecType = -1;
     mMode = 0;
     mPtime = 0;
@@ -49,6 +49,7 @@ ImsMediaAudioSource::ImsMediaAudioSource()
     mEvsBitRate = 0;
     mEvsChAwOffset = 0;
     mIsEvsInitialized = false;
+    mMediaDirection = 0;
 }
 
 ImsMediaAudioSource::~ImsMediaAudioSource() {}
@@ -93,41 +94,44 @@ void ImsMediaAudioSource::SetPtime(uint32_t time)
     mPtime = time;
 }
 
-void ImsMediaAudioSource::SetEvsBandwidth(kEvsBandwidth evsBandwidth)
+void ImsMediaAudioSource::SetEvsBandwidth(int32_t evsBandwidth)
 {
-    mEvsBandwidth = evsBandwidth;
+    mEvsBandwidth = (kEvsBandwidth)evsBandwidth;
+}
+
+void ImsMediaAudioSource::SetMediaDirection(int32_t direction)
+{
+    mMediaDirection = direction;
 }
 
 bool ImsMediaAudioSource::Start()
 {
     char kMimeType[128] = {'\0'};
-    int amrBitrate;
+    int amrBitrate = 0;
     // TODO: Integration with libEVS is required.
     ImsMediaAudioUtil::ConvertEvsBandwidthToStr(mEvsBandwidth, mEvsbandwidthStr, MAX_EVS_BW_STRLEN);
 
-    if (mCodecType == kAudioCodecAmr)
+    switch (mCodecType)
     {
-        sprintf(kMimeType, "audio/3gpp");
-        amrBitrate = ImsMediaAudioUtil::ConvertAmrModeToBitrate(mMode);
-    }
-    else if (mCodecType == kAudioCodecAmrWb)
-    {
-        sprintf(kMimeType, "audio/amr-wb");
-        amrBitrate = ImsMediaAudioUtil::ConvertAmrWbModeToBitrate(mMode);
-    }
-    else if (mCodecType == kAudioCodecEvs)
-    {
-        // TODO: Integration with libEVS is required.
-        sprintf(kMimeType, "audio/evs");
-    }
-    else
-    {
-        return false;
+        case kAudioCodecAmr:
+            sprintf(kMimeType, "audio/3gpp");
+            amrBitrate = ImsMediaAudioUtil::ConvertAmrModeToBitrate(mMode);
+            break;
+        case kAudioCodecAmrWb:
+            sprintf(kMimeType, "audio/amr-wb");
+            amrBitrate = ImsMediaAudioUtil::ConvertAmrWbModeToBitrate(mMode);
+            break;
+        case kAudioCodecEvs:
+            // TODO: Integration with libEVS is required.
+            sprintf(kMimeType, "audio/evs");
+            break;
+        default:
+            return false;
     }
 
     openAudioStream();
 
-    if (mAudioStream == NULL)
+    if (mAudioStream == nullptr)
     {
         IMLOGE0("[Start] create audio stream failed");
         return false;
@@ -145,25 +149,25 @@ bool ImsMediaAudioSource::Start()
 
         mCodec = AMediaCodec_createEncoderByType(kMimeType);
 
-        if (mCodec == NULL)
+        if (mCodec == nullptr)
         {
             IMLOGE1("[Start] unable to create %s codec instance", kMimeType);
             AMediaFormat_delete(mFormat);
-            mFormat = NULL;
+            mFormat = nullptr;
             return false;
         }
 
         IMLOGD0("[Start] configure codec");
         media_status_t codecResult = AMediaCodec_configure(
-                mCodec, mFormat, NULL, NULL, AMEDIACODEC_CONFIGURE_FLAG_ENCODE);
+                mCodec, mFormat, nullptr, nullptr, AMEDIACODEC_CONFIGURE_FLAG_ENCODE);
 
         if (codecResult != AMEDIA_OK)
         {
             IMLOGE2("[Start] unable to configure[%s] codec - err[%d]", kMimeType, codecResult);
             AMediaCodec_delete(mCodec);
-            mCodec = NULL;
+            mCodec = nullptr;
             AMediaFormat_delete(mFormat);
-            mFormat = NULL;
+            mFormat = nullptr;
             return false;
         }
     }
@@ -182,9 +186,9 @@ bool ImsMediaAudioSource::Start()
         if (mCodecType == kAudioCodecAmr || mCodecType == kAudioCodecAmrWb)
         {
             AMediaCodec_delete(mCodec);
-            mCodec = NULL;
+            mCodec = nullptr;
             AMediaFormat_delete(mFormat);
-            mFormat = NULL;
+            mFormat = nullptr;
         }
 
         return false;
@@ -202,9 +206,9 @@ bool ImsMediaAudioSource::Start()
         if (mCodecType == kAudioCodecAmr || mCodecType == kAudioCodecAmrWb)
         {
             AMediaCodec_delete(mCodec);
-            mCodec = NULL;
+            mCodec = nullptr;
             AMediaFormat_delete(mFormat);
-            mFormat = NULL;
+            mFormat = nullptr;
         }
 
         return false;
@@ -220,9 +224,9 @@ bool ImsMediaAudioSource::Start()
         {
             IMLOGE1("[Start] unable to start codec - err[%d]", codecResult);
             AMediaCodec_delete(mCodec);
-            mCodec = NULL;
+            mCodec = nullptr;
             AMediaFormat_delete(mFormat);
-            mFormat = NULL;
+            mFormat = nullptr;
             return false;
         }
     }
@@ -245,42 +249,43 @@ void ImsMediaAudioSource::Stop()
 
     std::lock_guard<std::mutex> guard(mMutexUplink);
 
-    aaudio_stream_state_t inputState = AAUDIO_STREAM_STATE_STOPPING;
-    aaudio_stream_state_t nextState = AAUDIO_STREAM_STATE_UNINITIALIZED;
-    aaudio_result_t result = AAudioStream_requestStop(mAudioStream);
-
-    if (result != AAUDIO_OK)
+    if (mAudioStream != nullptr)
     {
-        IMLOGE1("[Stop] Error stop stream[%s]", AAudio_convertResultToText(result));
-    }
+        aaudio_stream_state_t inputState = AAUDIO_STREAM_STATE_STOPPING;
+        aaudio_stream_state_t nextState = AAUDIO_STREAM_STATE_UNINITIALIZED;
+        aaudio_result_t result = AAudioStream_requestStop(mAudioStream);
 
-    result = AAudioStream_waitForStateChange(
-            mAudioStream, inputState, &nextState, AAUDIO_STATE_TIMEOUT_NANO);
+        if (result != AAUDIO_OK)
+        {
+            IMLOGE1("[Stop] Error stop stream[%s]", AAudio_convertResultToText(result));
+        }
 
-    if (result != AAUDIO_OK)
-    {
-        IMLOGE1("[Stop] Error stop stream[%s]", AAudio_convertResultToText(result));
-    }
+        // TODO: if it causes extra delay in stop, optimize later
+        result = AAudioStream_waitForStateChange(
+                mAudioStream, inputState, &nextState, AAUDIO_STATE_TIMEOUT_NANO);
 
-    IMLOGI1("[Stop] stream state[%s]", AAudio_convertStreamStateToText(nextState));
+        if (result != AAUDIO_OK)
+        {
+            IMLOGE1("[Stop] Error stop stream[%s]", AAudio_convertResultToText(result));
+        }
 
-    if (mAudioStream != NULL)
-    {
+        IMLOGI1("[Stop] stream state[%s]", AAudio_convertStreamStateToText(nextState));
+
         AAudioStream_close(mAudioStream);
-        mAudioStream = NULL;
+        mAudioStream = nullptr;
     }
 
-    if (mCodec != NULL)
+    if (mCodec != nullptr)
     {
         AMediaCodec_stop(mCodec);
         AMediaCodec_delete(mCodec);
-        mCodec = NULL;
+        mCodec = nullptr;
     }
 
-    if (mFormat != NULL)
+    if (mFormat != nullptr)
     {
         AMediaFormat_delete(mFormat);
-        mFormat = NULL;
+        mFormat = nullptr;
     }
 }
 
@@ -301,7 +306,7 @@ void ImsMediaAudioSource::ProcessCmr(const uint32_t cmr)
 void ImsMediaAudioSource::audioErrorCallback(
         AAudioStream* stream, void* userData, aaudio_result_t error)
 {
-    if (stream == NULL || userData == NULL)
+    if (stream == nullptr || userData == nullptr)
     {
         return;
     }
@@ -338,7 +343,7 @@ void* ImsMediaAudioSource::run()
             break;
         }
 
-        if (mAudioStream != NULL &&
+        if (mAudioStream != nullptr &&
                 AAudioStream_getState(mAudioStream) == AAUDIO_STREAM_STATE_STARTED)
         {
             aaudio_result_t readSize = AAudioStream_read(mAudioStream, buffer, mBufferSize, 0);
@@ -363,7 +368,7 @@ void* ImsMediaAudioSource::run()
                         ptsUsec = ImsMediaTimer::GetTimeInMicroSeconds() / 1000;
                     }
 
-                    if (mCallback != NULL && outputBuf[0] != 0)
+                    if (mCallback != nullptr && outputBuf[0] != 0)
                     {
                         // TODO: integration with libEVS is require to encode outputBuf
                         mCallback->onDataFrame(outputBuf, size, ptsUsec, evsFlags);
@@ -388,12 +393,12 @@ void* ImsMediaAudioSource::run()
     }
 
     mConditionExit.signal();
-    return NULL;
+    return nullptr;
 }
 
 void ImsMediaAudioSource::openAudioStream()
 {
-    AAudioStreamBuilder* builder = NULL;
+    AAudioStreamBuilder* builder = nullptr;
     aaudio_result_t result = AAudio_createStreamBuilder(&builder);
 
     if (result != AAUDIO_OK)
@@ -415,14 +420,11 @@ void ImsMediaAudioSource::openAudioStream()
     AAudioStreamBuilder_setErrorCallback(builder, audioErrorCallback, this);
     AAudioStreamBuilder_setPrivacySensitive(builder, true);
 
-    int numFramesPerSec = 0;
-    mPtime == 0 ? numFramesPerSec = NUM_FRAMES_PER_SEC : numFramesPerSec = 1000 / mPtime;
-
     // open stream
     result = AAudioStreamBuilder_openStream(builder, &mAudioStream);
     AAudioStreamBuilder_delete(builder);
 
-    if (result == AAUDIO_OK && mAudioStream != NULL)
+    if (result == AAUDIO_OK && mAudioStream != nullptr)
     {
         mBufferSize = AAudioStream_getFramesPerBurst(mAudioStream);
         IMLOGD3("[openAudioStream] samplingRate[%d], framesPerBurst[%d], "
@@ -437,7 +439,7 @@ void ImsMediaAudioSource::openAudioStream()
     {
         IMLOGE1("[openAudioStream] Failed to openStream. Error[%s]",
                 AAudio_convertResultToText(result));
-        mAudioStream = NULL;
+        mAudioStream = nullptr;
     }
 }
 
@@ -445,17 +447,17 @@ void ImsMediaAudioSource::restartAudioStream()
 {
     std::lock_guard<std::mutex> guard(mMutexUplink);
 
-    if (mAudioStream == NULL)
+    if (mAudioStream == nullptr)
     {
         return;
     }
 
     AAudioStream_requestStop(mAudioStream);
     AAudioStream_close(mAudioStream);
-    mAudioStream = NULL;
+    mAudioStream = nullptr;
     openAudioStream();
 
-    if (mAudioStream == NULL)
+    if (mAudioStream == nullptr)
     {
         return;
     }
@@ -485,7 +487,7 @@ void ImsMediaAudioSource::restartAudioStream()
 
 void ImsMediaAudioSource::queueInputBuffer(int16_t* buffer, uint32_t size)
 {
-    if (mCodec == NULL)
+    if (mCodec == nullptr)
     {
         return;
     }
@@ -497,7 +499,7 @@ void ImsMediaAudioSource::queueInputBuffer(int16_t* buffer, uint32_t size)
         size_t bufferSize = 0;
         uint8_t* inputBuffer = AMediaCodec_getInputBuffer(mCodec, index, &bufferSize);
 
-        if (inputBuffer != NULL)
+        if (inputBuffer != nullptr)
         {
             memcpy(inputBuffer, buffer, size);
             IMLOGD_PACKET2(IM_PACKET_LOG_AUDIO,
@@ -531,7 +533,7 @@ flags[%d]",
             size_t buffCapacity;
             uint8_t* buf = AMediaCodec_getOutputBuffer(mCodec, index, &buffCapacity);
 
-            if (mCallback != NULL)
+            if (mCallback != nullptr)
             {
                 mCallback->onDataFrame(buf, info.size, info.presentationTimeUs, info.flags);
             }
@@ -545,7 +547,7 @@ flags[%d]",
     }
     else if (index == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED)
     {
-        if (mFormat != NULL)
+        if (mFormat != nullptr)
         {
             AMediaFormat_delete(mFormat);
         }

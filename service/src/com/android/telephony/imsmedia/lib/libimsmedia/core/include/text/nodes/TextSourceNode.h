@@ -26,7 +26,7 @@
 class TextSourceNode : public BaseNode
 {
 public:
-    TextSourceNode(BaseSessionCallback* callback = NULL);
+    TextSourceNode(BaseSessionCallback* callback = nullptr);
     virtual ~TextSourceNode();
     virtual kBaseNodeId GetNodeId();
     virtual ImsMediaResult Start();
@@ -48,7 +48,7 @@ private:
     void SendBOM();
 
     int32_t mCodecType;
-    int32_t mRedundantLevel;
+    int8_t mRedundantLevel;
     int32_t mRedundantCount;
     int32_t mTimeLastSent;
     int32_t mBitrate;

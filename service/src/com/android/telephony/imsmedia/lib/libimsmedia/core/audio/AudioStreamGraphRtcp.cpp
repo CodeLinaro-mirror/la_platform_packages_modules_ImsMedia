@@ -25,7 +25,7 @@
 AudioStreamGraphRtcp::AudioStreamGraphRtcp(BaseSessionCallback* callback, int localFd) :
         AudioStreamGraph(callback, localFd)
 {
-    mConfig = NULL;
+    mConfig = nullptr;
 }
 
 AudioStreamGraphRtcp::~AudioStreamGraphRtcp() {}
@@ -34,7 +34,7 @@ ImsMediaResult AudioStreamGraphRtcp::create(RtpConfig* config)
 {
     IMLOGD1("[create] state[%d]", mGraphState);
 
-    if (config == NULL)
+    if (config == nullptr)
     {
         return RESULT_INVALID_PARAM;
     }
@@ -83,7 +83,7 @@ ImsMediaResult AudioStreamGraphRtcp::update(RtpConfig* config)
 {
     IMLOGD1("[update] state[%d]", mGraphState);
 
-    if (config == NULL)
+    if (config == nullptr)
     {
         return RESULT_INVALID_PARAM;
     }
@@ -96,7 +96,7 @@ ImsMediaResult AudioStreamGraphRtcp::update(RtpConfig* config)
         return RESULT_SUCCESS;
     }
 
-    if (mConfig != NULL)
+    if (mConfig != nullptr)
     {
         delete mConfig;
         mConfig = new AudioConfig(pConfig);
@@ -138,23 +138,6 @@ ImsMediaResult AudioStreamGraphRtcp::update(RtpConfig* config)
     return ret;
 }
 
-bool AudioStreamGraphRtcp::setMediaQualityThreshold(MediaQualityThreshold* threshold)
-{
-    if (threshold != NULL)
-    {
-        BaseNode* node = findNode(kNodeIdRtcpDecoder);
-
-        if (node != NULL)
-        {
-            RtcpDecoderNode* decoder = reinterpret_cast<RtcpDecoderNode*>(node);
-            decoder->SetInactivityTimerSec(threshold->getRtcpInactivityTimerMillis() / 1000);
-            return true;
-        }
-    }
-
-    return false;
-}
-
 bool AudioStreamGraphRtcp::OnEvent(int32_t type, uint64_t param1, uint64_t param2)
 {
     IMLOGI3("[onEvent] type[%d], param1[%d], param2[%d]", type, param1, param2);
@@ -165,7 +148,7 @@ bool AudioStreamGraphRtcp::OnEvent(int32_t type, uint64_t param1, uint64_t param
         {
             BaseNode* node = findNode(kNodeIdRtcpEncoder);
 
-            if (node != NULL)
+            if (node != nullptr)
             {
                 RtcpEncoderNode* encoder = reinterpret_cast<RtcpEncoderNode*>(node);
                 encoder->SendRtcpXr(

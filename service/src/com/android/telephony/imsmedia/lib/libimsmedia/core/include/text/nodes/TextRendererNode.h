@@ -25,7 +25,7 @@
 class TextRendererNode : public JitterBufferControlNode
 {
 public:
-    TextRendererNode(BaseSessionCallback* callback = NULL);
+    TextRendererNode(BaseSessionCallback* callback = nullptr);
     virtual ~TextRendererNode();
     virtual kBaseNodeId GetNodeId();
     virtual ImsMediaResult Start();
@@ -39,7 +39,7 @@ public:
 private:
     char mBuffer[MAX_RTT_LEN + 1];
     int32_t mCodecType;
-    int32_t mRedundantRevel;
+    int8_t mRedundantLevel;
     bool mBOMReceived;
     uint16_t mLastPlayedSeq;
     uint32_t mLossWaitTime;

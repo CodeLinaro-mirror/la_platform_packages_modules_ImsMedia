@@ -27,7 +27,7 @@
 class IAudioSourceNode : public BaseNode, IFrameCallback
 {
 public:
-    IAudioSourceNode(BaseSessionCallback* callback = NULL);
+    IAudioSourceNode(BaseSessionCallback* callback = nullptr);
     virtual ~IAudioSourceNode();
     virtual kBaseNodeId GetNodeId();
     virtual ImsMediaResult Start();
@@ -62,10 +62,11 @@ public:
     int32_t mCodecType;
     uint32_t mCodecMode;
     uint32_t mRunningCodecMode;
-    uint32_t mPtime;
+    int8_t mPtime;
     kEvsBandwidth mEvsBandwidth;
-    int32_t mSamplingRate;
-    int32_t mEvsChAwOffset;
+    int8_t mSamplingRate;
+    int8_t mEvsChAwOffset;
+    int32_t mMediaDirection;
 };
 
 #endif

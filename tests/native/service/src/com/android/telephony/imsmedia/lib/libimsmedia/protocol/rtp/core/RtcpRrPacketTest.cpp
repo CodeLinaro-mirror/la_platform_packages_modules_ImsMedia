@@ -49,28 +49,30 @@ TEST_F(RtcpRrPacketTest, TestGetSetMethods)
     RtcpRrPacket objRtcpRrPacket;
 
     RtcpHeader objRtcpHeader;
+    RtpDt_UChar pRtcpBuff[] = {0x81, 0xc8, 0x00, 0x06, 0x59, 0x09, 0x41, 0x02};
+    objRtcpHeader.decodeRtcpHeader(pRtcpBuff, sizeof(pRtcpBuff));
     objRtcpRrPacket.setRtcpHdrInfo(objRtcpHeader);
     RtcpHeader* pRet = objRtcpRrPacket.getRtcpHdrInfo();
-    ASSERT_TRUE(pRet != NULL);
-    EXPECT_EQ(memcmp(pRet, &objRtcpHeader, sizeof(RtcpHeader)), 0);
+    ASSERT_TRUE(pRet != nullptr);
+    EXPECT_EQ(*pRet, objRtcpHeader);
 
     uint8_t hdrExtBuf[] = {0xe6, 0x5f, 0xa5, 0x31, 0x53, 0x91, 0x24, 0xc2, 0x00, 0x04, 0x01};
 
     RtpBuffer rtpbuffer(11, hdrExtBuf);
     objRtcpRrPacket.setExtHdrInfo(&rtpbuffer);
     RtpBuffer* pExtBuf = objRtcpRrPacket.getExtHdrInfo();
-    ASSERT_TRUE(pExtBuf != NULL);
+    ASSERT_TRUE(pExtBuf != nullptr);
     EXPECT_EQ(memcmp(rtpbuffer.getBuffer(), pExtBuf->getBuffer(), 11), 0);
     EXPECT_EQ(pExtBuf->getLength(), 11);
 
-    RtpBuffer* pRtpbufferEmpty = new RtpBuffer(0, NULL);
+    RtpBuffer* pRtpbufferEmpty = new RtpBuffer(0, nullptr);
     objRtcpRrPacket.setExtHdrInfo(pRtpbufferEmpty);
 }
 
 TEST_F(RtcpRrPacketTest, TestDecodeRrPacket)
 {
     RtcpRrPacket objRtcpRrPacket;
-    RtpDt_UInt16 len = 53;
+    RtpDt_UInt16 len = bBufLen;
     eRTP_STATUS_CODE res = objRtcpRrPacket.decodeRrPacket(bufRrWithOneReport, len, 0);
     EXPECT_EQ(res, RTP_SUCCESS);
 
@@ -78,7 +80,7 @@ TEST_F(RtcpRrPacketTest, TestDecodeRrPacket)
     ASSERT_TRUE(reports.size() != 0);
 
     RtcpReportBlock* report = reports.front();
-    ASSERT_TRUE(report != NULL);
+    ASSERT_TRUE(report != nullptr);
 
     EXPECT_EQ(report->getSsrc(), 0x01020304);
     EXPECT_EQ((int)report->getFracLost(), 0x10);
@@ -92,7 +94,7 @@ TEST_F(RtcpRrPacketTest, TestDecodeRrPacket)
 TEST_F(RtcpRrPacketTest, TestFormRrPacket)
 {
     RtcpRrPacket objRtcpRrPacket;
-    RtpBuffer objRtcpPktBuf(bBufLen, NULL);
+    RtpBuffer objRtcpPktBuf(bBufLen, nullptr);
     objRtcpPktBuf.setLength(0);
     RtcpReportBlock* pobjRtcpReportBlock = new RtcpReportBlock();
     pobjRtcpReportBlock->setSsrc(0x01020304);
@@ -109,4 +111,4 @@ TEST_F(RtcpRrPacketTest, TestFormRrPacket)
     EXPECT_EQ(memcmp(objRtcpPktBuf.getBuffer(), RtcpRrPacketTest::bufRrWithOneReport, bBufLen), 0);
 }
 
-//TODO: Add test case for RTCP extension headers.
+// TODO: Add test case for RTCP extension headers.

@@ -45,12 +45,15 @@ const int8_t kRedundantPayload = 102;
 const int8_t kRedundantLevel = 3;
 const bool kKeepRedundantLevel = true;
 
+// inactivity timer
+const std::vector<int32_t> kRtpInactivityTimerMillis = {10000};
+
 class TextStreamGraphRtpRxTest : public ::testing::Test
 {
 public:
     TextStreamGraphRtpRxTest()
     {
-        graph = NULL;
+        graph = nullptr;
         socketRtpFd = -1;
     }
     virtual ~TextStreamGraphRtpRxTest() {}
@@ -68,7 +71,7 @@ protected:
         rtcp.setTransmitPort(kTransmitPort);
         rtcp.setIntervalSec(kIntervalSec);
         rtcp.setRtcpXrBlockTypes(kRtcpXrBlockTypes);
-        threshold.setRtpInactivityTimerMillis(10000);
+        threshold.setRtpInactivityTimerMillis(kRtpInactivityTimerMillis);
         config.setMediaDirection(kMediaDirection);
         config.setRemoteAddress(kRemoteAddress);
         config.setRemotePort(kRemotePort);
@@ -88,12 +91,12 @@ protected:
         socketRtpFd = ImsMediaNetworkUtil::openSocket(testIp, testPort, AF_INET);
         EXPECT_NE(socketRtpFd, -1);
 
-        graph = new TextStreamGraphRtpRx(NULL, socketRtpFd);
+        graph = new TextStreamGraphRtpRx(nullptr, socketRtpFd);
     }
 
     virtual void TearDown() override
     {
-        if (graph != NULL)
+        if (graph != nullptr)
         {
             delete graph;
         }

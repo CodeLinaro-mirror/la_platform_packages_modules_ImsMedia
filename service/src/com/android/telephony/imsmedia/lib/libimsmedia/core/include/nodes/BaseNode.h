@@ -22,8 +22,8 @@
 #include <BaseSessionCallback.h>
 #include <StreamSchedulerCallback.h>
 
-#define MAX_AUDIO_PAYLOAD_SIZE 1500
-#define MAX_FRAME_IN_PACKET    (MAX_AUDIO_PAYLOAD_SIZE - 1) / 32
+#define MAX_AUDIO_PAYLOAD_SIZE (1500)
+#define MAX_FRAME_IN_PACKET    ((MAX_AUDIO_PAYLOAD_SIZE - 1) / 32)
 
 enum kBaseNodeState
 {
@@ -49,7 +49,6 @@ enum kBaseNodeId
     kNodeIdAudioSource,
     kNodeIdAudioPlayer,
     kNodeIdDtmfEncoder,
-    kNodeIdDtmfSender,
     kNodeIdAudioPayloadEncoder,
     kNodeIdAudioPayloadDecoder,
     // for Video
@@ -71,7 +70,7 @@ enum kBaseNodeId
 class BaseNode
 {
 public:
-    BaseNode(BaseSessionCallback* callback = NULL);
+    BaseNode(BaseSessionCallback* callback = nullptr);
     virtual ~BaseNode();
     /**
      * @brief Sets the BaseSession callback listener
@@ -93,6 +92,11 @@ public:
      * @param pRearNode The instance of node to connect to next node
      */
     void ConnectRearNode(BaseNode* pRearNode);
+
+    /**
+     * @brief Disconnect nodes connected to rear and front
+     */
+    void DisconnectNodes();
 
     /**
      * @brief Empty the data queue
@@ -219,8 +223,8 @@ public:
      * @return false Fails to gets the valid data
      */
     virtual bool GetData(ImsMediaSubType* subtype, uint8_t** data, uint32_t* dataSize,
-            uint32_t* timestamp, bool* mark, uint32_t* seq, ImsMediaSubType* dataType = NULL,
-            uint32_t* arrivalTime = NULL);
+            uint32_t* timestamp, bool* mark, uint32_t* seq, ImsMediaSubType* dataType = nullptr,
+            uint32_t* arrivalTime = nullptr);
 
     /**
      * @brief Deletes the data stored in the front of the data queue

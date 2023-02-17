@@ -137,12 +137,12 @@ void RtcpXrEncoder::setJitterBufferStatus(const uint32_t current, const uint32_t
 }
 
 bool RtcpXrEncoder::createRtcpXrReport(const uint32_t rtcpXrReport, std::list<RtpPacket*>* packets,
-        std::list<LostPktEntry*>* lostPackets, uint16_t beginSeq, uint16_t endSeq, uint8_t* data,
+        std::list<LostPacket*>* lostPackets, uint16_t beginSeq, uint16_t endSeq, uint8_t* data,
         uint32_t& size)
 {
     size = 0;
 
-    if (data == NULL || rtcpXrReport == RtcpConfig::FLAG_RTCPXR_NONE)
+    if (data == nullptr || rtcpXrReport == RtcpConfig::FLAG_RTCPXR_NONE)
     {
         return false;
     }
@@ -159,22 +159,22 @@ bool RtcpXrEncoder::createRtcpXrReport(const uint32_t rtcpXrReport, std::list<Rt
 
         encodeStatisticSummeryReport(lossReport, jitterReport, ttlReport, duplicateReport, buffer);
 
-        if (lossReport != NULL)
+        if (lossReport != nullptr)
         {
             delete lossReport;
         }
 
-        if (jitterReport != NULL)
+        if (jitterReport != nullptr)
         {
             delete jitterReport;
         }
 
-        if (ttlReport != NULL)
+        if (ttlReport != nullptr)
         {
             delete ttlReport;
         }
 
-        if (duplicateReport != NULL)
+        if (duplicateReport != nullptr)
         {
             delete duplicateReport;
         }
@@ -188,7 +188,7 @@ bool RtcpXrEncoder::createRtcpXrReport(const uint32_t rtcpXrReport, std::list<Rt
         encodeVoipMetricReport(voipReport, buffer + size);
         size += BLOCK_LENGTH_STATISTICS;
 
-        if (voipReport != NULL)
+        if (voipReport != nullptr)
         {
             delete voipReport;
         }
@@ -196,11 +196,12 @@ bool RtcpXrEncoder::createRtcpXrReport(const uint32_t rtcpXrReport, std::list<Rt
 
     IMLOGD_PACKET2(IM_PACKET_LOG_RTCP, "[createRtcpXrReport] rtcpXrReport[%d], size[%d]",
             rtcpXrReport, size);
-    return true;
+
+    return (size > 0);
 }
 
 tLossReport* RtcpXrEncoder::createLossAnalysisReport(std::list<RtpPacket*>* packets,
-        std::list<LostPktEntry*>* lostPackets, uint16_t beginSeq, uint16_t endSeq)
+        std::list<LostPacket*>* lostPackets, uint16_t beginSeq, uint16_t endSeq)
 {
     tLossReport* report = new tLossReport();
     report->beginSeq = beginSeq;
@@ -220,7 +221,7 @@ tLossReport* RtcpXrEncoder::createLossAnalysisReport(std::list<RtpPacket*>* pack
     {
         if (packet->seqNum >= beginSeq && packet->seqNum <= endSeq)
         {
-            for (int32_t i = 0; i < packet->param1; i++)
+            for (int32_t i = 0; i < packet->numLoss; i++)
             {
                 if (packet->seqNum + i > endSeq)
                 {
@@ -362,7 +363,7 @@ tVoIPMatricReport* RtcpXrEncoder::createVoIPMatricReport()
     }
     else
     {
-        p32 = (double)mVoipC32 / (mVoipC31 + mVoipC32 + mVoipC33);
+        p32 = static_cast<double>(mVoipC32) / (mVoipC31 + mVoipC32 + mVoipC33);
     }
 
     if ((mVoipC22 + mVoipC23) == 0)
@@ -371,7 +372,7 @@ tVoIPMatricReport* RtcpXrEncoder::createVoIPMatricReport()
     }
     else
     {
-        p23 = 1 - mVoipC22 / (mVoipC22 + mVoipC23);
+        p23 = 1 - static_cast<double>(mVoipC22) / (mVoipC22 + mVoipC23);
     }
 
     IMLOGD3("[createVoIPMatricReport] cTotal[%d], P23[%lf], P32[%lf]", cTotal, p23, p32);
@@ -444,8 +445,8 @@ void RtcpXrEncoder::encodeStatisticSummeryReport(tLossReport* lossReport,
     | min_ttl_or_hl | max_ttl_or_hl |mean_ttl_or_hl | dev_ttl_or_hl |
     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 */
-    if (data == NULL || lossReport == NULL || jitterReport == NULL || ttlReport == NULL ||
-            duplicateReport == NULL)
+    if (data == nullptr || lossReport == nullptr || jitterReport == nullptr ||
+            ttlReport == nullptr || duplicateReport == nullptr)
     {
         return;
     }
@@ -507,7 +508,7 @@ void RtcpXrEncoder::encodeStatisticSummeryReport(tLossReport* lossReport,
 
 void RtcpXrEncoder::encodeVoipMetricReport(tVoIPMatricReport* report, uint8_t* data)
 {
-    if (report == NULL || data == NULL)
+    if (report == nullptr || data == nullptr)
     {
         return;
     }

@@ -63,7 +63,7 @@ class AudioStreamGraphRtcpTest : public ::testing::Test
 public:
     AudioStreamGraphRtcpTest()
     {
-        graph = NULL;
+        graph = nullptr;
         socketRtcpFd = -1;
     }
     virtual ~AudioStreamGraphRtcpTest() {}
@@ -74,7 +74,6 @@ protected:
     RtcpConfig rtcp;
     AmrParams amr;
     EvsParams evs;
-    MediaQualityThreshold threshold;
     int socketRtcpFd;
 
     virtual void SetUp() override
@@ -93,8 +92,6 @@ protected:
         evs.setChannelAwareMode(kChannelAwareMode);
         evs.setUseHeaderFullOnly(kUseHeaderFullOnly);
         evs.setCodecModeRequest(kcodecModeRequest);
-
-        threshold.setRtcpInactivityTimerMillis(10000);
 
         config.setMediaDirection(kMediaDirection);
         config.setRemoteAddress(kRemoteAddress);
@@ -119,12 +116,12 @@ protected:
         socketRtcpFd = ImsMediaNetworkUtil::openSocket(testIp, testPort, AF_INET);
         EXPECT_NE(socketRtcpFd, -1);
 
-        graph = new AudioStreamGraphRtcp(NULL, socketRtcpFd);
+        graph = new AudioStreamGraphRtcp(nullptr, socketRtcpFd);
     }
 
     virtual void TearDown() override
     {
-        if (graph != NULL)
+        if (graph != nullptr)
         {
             delete graph;
         }
@@ -142,28 +139,9 @@ TEST_F(AudioStreamGraphRtcpTest, TestGraphError)
     EXPECT_EQ(graph->getState(), kStreamStateIdle);
 }
 
-TEST_F(AudioStreamGraphRtcpTest, TestGraphSetMediaThresholdFail)
-{
-    EXPECT_EQ(graph->setMediaQualityThreshold(&threshold), false);
-}
-
-TEST_F(AudioStreamGraphRtcpTest, TestGraphSetMediaThresholdSuccess)
-{
-    EXPECT_EQ(graph->create(&config), RESULT_SUCCESS);
-    EXPECT_EQ(graph->setMediaQualityThreshold(&threshold), true);
-    EXPECT_EQ(graph->start(), RESULT_SUCCESS);
-    EXPECT_EQ(graph->getState(), kStreamStateRunning);
-
-    // live update
-    EXPECT_EQ(graph->setMediaQualityThreshold(&threshold), true);
-    EXPECT_EQ(graph->stop(), RESULT_SUCCESS);
-    EXPECT_EQ(graph->getState(), kStreamStateCreated);
-}
-
 TEST_F(AudioStreamGraphRtcpTest, TestRtcpStreamAndUpdate)
 {
     EXPECT_EQ(graph->create(&config), RESULT_SUCCESS);
-    EXPECT_EQ(graph->setMediaQualityThreshold(&threshold), true);
     EXPECT_EQ(graph->start(), RESULT_SUCCESS);
     EXPECT_EQ(graph->getState(), kStreamStateRunning);
 

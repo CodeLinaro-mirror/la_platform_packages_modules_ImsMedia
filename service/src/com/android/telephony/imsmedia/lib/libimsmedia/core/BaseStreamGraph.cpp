@@ -22,11 +22,10 @@ BaseStreamGraph::BaseStreamGraph(BaseSessionCallback* callback, int localFd) :
         mLocalFd(localFd),
         mGraphState(kStreamStateIdle)
 {
-    IMLOGD0("[BaseStreamGraph]");
     std::unique_ptr<StreamScheduler> scheduler(new StreamScheduler());
     mScheduler = std::move(scheduler);
 
-    if (mCallback != NULL)
+    if (mCallback != nullptr)
     {
         mCallback->SendEvent(kImsMediaEventStateChanged);
     }
@@ -35,9 +34,7 @@ BaseStreamGraph::BaseStreamGraph(BaseSessionCallback* callback, int localFd) :
 BaseStreamGraph::~BaseStreamGraph()
 {
     deleteNodes();
-
     setState(kStreamStateIdle);
-    IMLOGD0("[~BaseStreamGraph]");
 }
 
 void BaseStreamGraph::setLocalFd(int localFd)
@@ -84,7 +81,7 @@ void BaseStreamGraph::setState(StreamState state)
     {
         mGraphState = state;
 
-        if (mCallback != NULL)
+        if (mCallback != nullptr)
         {
             mCallback->SendEvent(kImsMediaEventStateChanged);
         }
@@ -98,7 +95,7 @@ StreamState BaseStreamGraph::getState()
 
 void BaseStreamGraph::AddNode(BaseNode* pNode, bool bReverse)
 {
-    if (pNode == NULL)
+    if (pNode == nullptr)
     {
         return;
     }
@@ -123,7 +120,7 @@ void BaseStreamGraph::AddNode(BaseNode* pNode, bool bReverse)
 
 void BaseStreamGraph::RemoveNode(BaseNode* pNode)
 {
-    if (pNode == NULL)
+    if (pNode == nullptr)
     {
         return;
     }
@@ -133,6 +130,7 @@ void BaseStreamGraph::RemoveNode(BaseNode* pNode)
         mScheduler->DeRegisterNode(pNode);
     }
 
+    pNode->DisconnectNodes();
     delete pNode;
 }
 
@@ -140,11 +138,11 @@ ImsMediaResult BaseStreamGraph::startNodes()
 {
     ImsMediaResult ret = ImsMediaResult::RESULT_NOT_READY;
 
-    while (mListNodeToStart.size() > 0)
+    while (!mListNodeToStart.empty())
     {
         BaseNode* pNode = mListNodeToStart.front();
 
-        if (pNode != NULL)
+        if (pNode != nullptr)
         {
             IMLOGD2("[startNodes] media[%d], start node[%s]", pNode->GetMediaType(),
                     pNode->GetNodeName());
@@ -170,11 +168,11 @@ ImsMediaResult BaseStreamGraph::stopNodes()
 {
     mScheduler->Stop();
 
-    while (mListNodeStarted.size() > 0)
+    while (!mListNodeStarted.empty())
     {
         BaseNode* pNode = mListNodeStarted.front();
 
-        if (pNode != NULL)
+        if (pNode != nullptr)
         {
             IMLOGD2("[stopNodes] media[%d], stop node[%s]", pNode->GetMediaType(),
                     pNode->GetNodeName());
@@ -189,21 +187,16 @@ ImsMediaResult BaseStreamGraph::stopNodes()
 
 void BaseStreamGraph::deleteNodes()
 {
-    if (mListNodeStarted.size() > 0)
-    {
-        stop();
-    }
-
-    if (mListNodeStarted.size() > 0)
+    if (!mListNodeStarted.empty())
     {
         IMLOGE1("[deleteNodes] error node remained[%d]", mListNodeStarted.size());
     }
 
-    while (mListNodeToStart.size() > 0)
+    while (!mListNodeToStart.empty())
     {
         BaseNode* pNode = mListNodeToStart.front();
 
-        if (pNode != NULL)
+        if (pNode != nullptr)
         {
             IMLOGD2("[deleteNodes] media[%d], delete node[%s]", pNode->GetMediaType(),
                     pNode->GetNodeName());
@@ -220,7 +213,7 @@ BaseNode* BaseStreamGraph::findNode(kBaseNodeId id)
 {
     for (auto& node : mListNodeToStart)
     {
-        if (node != NULL && node->GetNodeId() == id)
+        if (node != nullptr && node->GetNodeId() == id)
         {
             return node;
         }
@@ -228,13 +221,13 @@ BaseNode* BaseStreamGraph::findNode(kBaseNodeId id)
 
     for (auto& node : mListNodeStarted)
     {
-        if (node != NULL && node->GetNodeId() == id)
+        if (node != nullptr && node->GetNodeId() == id)
         {
             return node;
         }
     }
 
-    return NULL;
+    return nullptr;
 }
 
 bool BaseStreamGraph::setMediaQualityThreshold(MediaQualityThreshold* threshold)

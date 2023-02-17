@@ -30,7 +30,6 @@ static std::vector<NODE_ID_PAIR> vectorNodeId{
         std::make_pair(kNodeIdAudioSource, "AudioSource"),
         std::make_pair(kNodeIdAudioPlayer, "AudioPlayer"),
         std::make_pair(kNodeIdDtmfEncoder, "DtmfEncoder"),
-        std::make_pair(kNodeIdDtmfSender, "DtmfSender"),
         std::make_pair(kNodeIdAudioPayloadEncoder, "AudioPayloadEncoder"),
         std::make_pair(kNodeIdAudioPayloadDecoder, "AudioPayloadDecoder"),
         std::make_pair(kNodeIdVideoSource, "VideoSource"),
@@ -45,7 +44,7 @@ static std::vector<NODE_ID_PAIR> vectorNodeId{
 
 BaseNode::BaseNode(BaseSessionCallback* callback)
 {
-    mScheduler = NULL;
+    mScheduler = nullptr;
     mCallback = callback;
     mNodeState = kNodeStateStopped;
     mMediaType = IMS_MEDIA_AUDIO;
@@ -55,16 +54,6 @@ BaseNode::BaseNode(BaseSessionCallback* callback)
 
 BaseNode::~BaseNode()
 {
-    while (!mListFrontNodes.empty())
-    {
-        DisconnectFrontNode(mListFrontNodes.back());
-    }
-
-    while (!mListRearNodes.empty())
-    {
-        DisconnectRearNode(mListRearNodes.back());
-    }
-
     ClearDataQueue();
     mNodeState = kNodeStateStopped;
 }
@@ -81,7 +70,7 @@ void BaseNode::SetSchedulerCallback(std::shared_ptr<StreamSchedulerCallback>& ca
 
 void BaseNode::ConnectRearNode(BaseNode* pRearNode)
 {
-    if (pRearNode == NULL)
+    if (pRearNode == nullptr)
     {
         return;
     }
@@ -90,6 +79,19 @@ void BaseNode::ConnectRearNode(BaseNode* pRearNode)
             pRearNode->GetNodeName());
     mListRearNodes.push_back(pRearNode);
     pRearNode->mListFrontNodes.push_back(this);
+}
+
+void BaseNode::DisconnectNodes()
+{
+    while (!mListFrontNodes.empty())
+    {
+        DisconnectFrontNode(mListFrontNodes.back());
+    }
+
+    while (!mListRearNodes.empty())
+    {
+        DisconnectRearNode(mListRearNodes.back());
+    }
 }
 
 void BaseNode::ClearDataQueue()
@@ -165,7 +167,7 @@ const char* BaseNode::GetNodeName()
         }
     }
 
-    return NULL;
+    return nullptr;
 }
 
 void BaseNode::SetMediaType(ImsMediaType eType)
@@ -225,7 +227,7 @@ bool BaseNode::GetData(ImsMediaSubType* psubtype, uint8_t** ppData, uint32_t* pn
         if (psubtype)
             *psubtype = MEDIASUBTYPE_UNDEFINED;
         if (ppData)
-            *ppData = NULL;
+            *ppData = nullptr;
         if (pnDataSize)
             *pnDataSize = 0;
         if (pnTimestamp)
@@ -255,7 +257,7 @@ void BaseNode::SendDataToRearNode(ImsMediaSubType subtype, uint8_t* pData, uint3
 
     for (auto& node : mListRearNodes)
     {
-        if (node != NULL && node->GetState() == kNodeStateRunning)
+        if (node != nullptr && node->GetState() == kNodeStateRunning)
         {
             node->OnDataFromFrontNode(
                     subtype, pData, nDataSize, nTimestamp, bMark, nSeqNum, nDataType, arrivalTime);
@@ -267,7 +269,7 @@ void BaseNode::SendDataToRearNode(ImsMediaSubType subtype, uint8_t* pData, uint3
         }
     }
 
-    if (nNeedRunCount == true && mScheduler != NULL)
+    if (nNeedRunCount == true && mScheduler != nullptr)
     {
         mScheduler->onAwakeScheduler();
     }
@@ -277,8 +279,7 @@ void BaseNode::OnDataFromFrontNode(ImsMediaSubType subtype, uint8_t* pData, uint
         uint32_t nTimestamp, bool bMark, uint32_t nSeqNum, ImsMediaSubType nDataType,
         uint32_t arrivalTime)
 {
-    DataEntry entry;
-    memset(&entry, 0, sizeof(DataEntry));
+    DataEntry entry = DataEntry();
     entry.pbBuffer = pData;
     entry.nBufferSize = nDataSize;
     entry.nTimestamp = nTimestamp;
@@ -292,7 +293,7 @@ void BaseNode::OnDataFromFrontNode(ImsMediaSubType subtype, uint8_t* pData, uint
 
 void BaseNode::DisconnectRearNode(BaseNode* pRearNode)
 {
-    if (pRearNode == NULL)
+    if (pRearNode == nullptr)
     {
         mListRearNodes.pop_back();
         return;
@@ -307,7 +308,7 @@ void BaseNode::DisconnectRearNode(BaseNode* pRearNode)
 
 void BaseNode::DisconnectFrontNode(BaseNode* pFrontNode)
 {
-    if (pFrontNode == NULL)
+    if (pFrontNode == nullptr)
     {
         mListFrontNodes.pop_back();
         return;

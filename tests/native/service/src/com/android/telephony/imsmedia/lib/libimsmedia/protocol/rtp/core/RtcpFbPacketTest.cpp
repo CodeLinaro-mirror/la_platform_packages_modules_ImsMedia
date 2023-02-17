@@ -22,10 +22,12 @@ TEST(RtcpFbPacketTest, TestGetSetMethods)
     RtcpFbPacket objRtcpFbPacket;
 
     RtcpHeader objRtcpHeader;
+    RtpDt_UChar pRtcpBuff[] = {0x81, 0xc8, 0x00, 0x06, 0x59, 0x09, 0x41, 0x02};
+    objRtcpHeader.decodeRtcpHeader(pRtcpBuff, sizeof(pRtcpBuff));
     objRtcpFbPacket.setRtcpHdrInfo(objRtcpHeader);
     RtcpHeader* pRet = objRtcpFbPacket.getRtcpHdrInfo();
-    ASSERT_TRUE(pRet != NULL);
-    EXPECT_EQ(memcmp(pRet, &objRtcpHeader, sizeof(RtcpHeader)), 0);
+    ASSERT_TRUE(pRet != nullptr);
+    EXPECT_EQ(*pRet, objRtcpHeader);
 
     objRtcpFbPacket.setSsrc(0xAAAAAAAA);
     EXPECT_EQ(objRtcpFbPacket.getSsrc(), 0xAAAAAAAA);
@@ -37,7 +39,7 @@ TEST(RtcpFbPacketTest, TestGetSetMethods)
     objRtcpFbPacket.setFCI(new RtpBuffer(sizeof(testFci), testFci));
     RtpBuffer* pRtpBuf = objRtcpFbPacket.getFCI();
 
-    ASSERT_TRUE(pRtpBuf != NULL);
+    ASSERT_TRUE(pRtpBuf != nullptr);
     EXPECT_EQ(memcmp(pRtpBuf->getBuffer(), testFci, sizeof(testFci)), 0);
 
     objRtcpFbPacket.setPayloadType(RTCP_RTPFB);
@@ -58,7 +60,7 @@ TEST(RtcpFbPacketTest, TestDecodeFbPacket)
     EXPECT_EQ(res, RTP_SUCCESS);
     EXPECT_EQ(objRtcpFbPacket.getMediaSsrc(), 0xb1c8cb03);
     RtpBuffer* pRtpBuf = objRtcpFbPacket.getFCI();
-    ASSERT_TRUE(pRtpBuf != NULL);
+    ASSERT_TRUE(pRtpBuf != nullptr);
     EXPECT_EQ(memcmp(pRtpBuf->getBuffer(), (bufPacket + RTP_WORD_SIZE),
                       (sizeof(bufPacket) - RTP_WORD_SIZE)),
             0);
@@ -66,7 +68,7 @@ TEST(RtcpFbPacketTest, TestDecodeFbPacket)
 
 TEST(RtcpFbPacketTest, TestEncodeRtcpRTPFB)
 {
-    RtpBuffer objRtcpPktBuf(64, NULL);
+    RtpBuffer objRtcpPktBuf(64, nullptr);
     objRtcpPktBuf.setLength(0);
     RtcpFbPacket objRtcpFbPacket;
 

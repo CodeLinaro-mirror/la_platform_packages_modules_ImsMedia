@@ -63,9 +63,9 @@ class VideoStreamGraphRtpTxTest : public ::testing::Test
 public:
     VideoStreamGraphRtpTxTest()
     {
-        graph = NULL;
-        previewReader = NULL;
-        previewSurface = NULL;
+        graph = nullptr;
+        previewReader = nullptr;
+        previewSurface = nullptr;
         socketRtpFd = -1;
     }
     virtual ~VideoStreamGraphRtpTxTest() {}
@@ -114,6 +114,7 @@ protected:
         const char testIp[] = "127.0.0.1";
         unsigned int testPort = 30000;
         socketRtpFd = ImsMediaNetworkUtil::openSocket(testIp, testPort, AF_INET);
+
         EXPECT_NE(socketRtpFd, -1);
 
         graph = new VideoStreamGraphRtpTx(&mCallback, socketRtpFd);
@@ -131,12 +132,12 @@ protected:
             ImsMediaNetworkUtil::closeSocket(socketRtpFd);
         }
 
-        if (previewReader != NULL)
+        if (previewReader != nullptr)
         {
             AImageReader_delete(previewReader);
         }
 
-        if (graph != NULL)
+        if (graph != nullptr)
         {
             delete graph;
         }

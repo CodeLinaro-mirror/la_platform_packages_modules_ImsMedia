@@ -26,11 +26,10 @@
 RtpEncoderNode::RtpEncoderNode(BaseSessionCallback* callback) :
         BaseNode(callback)
 {
-    mRtpSession = NULL;
+    mRtpSession = nullptr;
     mDTMFMode = false;
     mMark = false;
     mPrevTimestamp = 0;
-    mDTMFTimestamp = 0;
     mSamplingRate = 0;
     mRtpPayloadTx = 0;
     mRtpPayloadRx = 0;
@@ -48,9 +47,9 @@ RtpEncoderNode::~RtpEncoderNode()
     if (mRtpSession)
     {
         mRtpSession->StopRtp();
-        mRtpSession->SetRtpEncoderListener(NULL);
+        mRtpSession->SetRtpEncoderListener(nullptr);
         IRtpSession::ReleaseInstance(mRtpSession);
-        mRtpSession = NULL;
+        mRtpSession = nullptr;
     }
 }
 
@@ -69,11 +68,11 @@ ImsMediaResult RtpEncoderNode::Start()
         return RESULT_INVALID_PARAM;
     }
 
-    if (mRtpSession == NULL)
+    if (mRtpSession == nullptr)
     {
         mRtpSession = IRtpSession::GetInstance(mMediaType, mLocalAddress, mPeerAddress);
 
-        if (mRtpSession == NULL)
+        if (mRtpSession == nullptr)
         {
             IMLOGE0("[Start] Can't create rtp session");
             return RESULT_NOT_READY;
@@ -108,7 +107,6 @@ ImsMediaResult RtpEncoderNode::Start()
     mDTMFMode = false;
     mMark = true;
     mPrevTimestamp = 0;
-    mDTMFTimestamp = 0;
 #ifdef DEBUG_JITTER_GEN_SIMULATION_DELAY
     mNextTime = 0;
 #endif
@@ -144,7 +142,7 @@ void RtpEncoderNode::ProcessData()
     }
 
     ImsMediaSubType subtype;
-    uint8_t* data = NULL;
+    uint8_t* data = nullptr;
     uint32_t size = 0;
     uint32_t timestamp = 0;
     bool mark = false;
@@ -156,7 +154,7 @@ void RtpEncoderNode::ProcessData()
     {
         if (mMediaType == IMS_MEDIA_AUDIO)
         {
-            if (!ProcessAudioData(subtype, data, size, timestamp))
+            if (!ProcessAudioData(subtype, data, size))
             {
                 return;
             }
@@ -188,7 +186,7 @@ void RtpEncoderNode::SetConfig(void* config)
 {
     IMLOGD1("[SetConfig] media[%d]", mMediaType);
 
-    if (config == NULL)
+    if (config == nullptr)
     {
         return;
     }
@@ -229,7 +227,7 @@ void RtpEncoderNode::SetConfig(void* config)
 
 bool RtpEncoderNode::IsSameConfig(void* config)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return true;
     }
@@ -350,8 +348,7 @@ void RtpEncoderNode::SetRtpHeaderExtension(tRtpHeaderExtensionInfo& tExtension)
     mRtpExtension = tExtension;
 }
 
-bool RtpEncoderNode::ProcessAudioData(
-        ImsMediaSubType subtype, uint8_t* data, uint32_t size, uint32_t timestamp)
+bool RtpEncoderNode::ProcessAudioData(ImsMediaSubType subtype, uint8_t* data, uint32_t size)
 {
     uint32_t currentTimestamp;
     uint32_t timeDiff;
@@ -373,30 +370,21 @@ bool RtpEncoderNode::ProcessAudioData(
     {
         if (mDTMFMode)
         {
-            IMLOGD_PACKET2(IM_PACKET_LOG_RTP, "[ProcessAudioData] DTMF - size[%d], TS[%d]", size,
-                    mDTMFTimestamp);
-            // the first dtmf event
-            if (timestamp == 0)
-            {
-                currentTimestamp = ImsMediaTimer::GetTimeInMilliSeconds();
-                mDTMFTimestamp = currentTimestamp;
-                timeDiff = ((currentTimestamp - mPrevTimestamp) + 10) / 20 * 20;
+            currentTimestamp = ImsMediaTimer::GetTimeInMilliSeconds();
+            timeDiff = currentTimestamp - mPrevTimestamp;
 
-                if (timeDiff == 0)
-                {
-                    timeDiff = 20;
-                }
-
-                mPrevTimestamp += timeDiff;
-            }
-            else
+            if (timeDiff < 20)
             {
-                timeDiff = 0;
+                return false;
             }
 
+            mPrevTimestamp = currentTimestamp;
             timestampDiff = timeDiff * mSamplingRate;
+
+            IMLOGD_PACKET2(IM_PACKET_LOG_RTP, "[ProcessAudioData] dtmf payload, size[%u], TS[%u]",
+                    size, currentTimestamp);
             mRtpSession->SendRtpPacket(
-                    mRtpTxDtmfPayload, data, size, mDTMFTimestamp, mMark, timestampDiff);
+                    mRtpTxDtmfPayload, data, size, currentTimestamp, mMark, timestampDiff);
 
             if (mMark)
             {
@@ -469,7 +457,7 @@ void RtpEncoderNode::ProcessVideoData(
     }
     else
     {
-        mRtpSession->SendRtpPacket(mRtpPayloadTx, data, size, timestamp, mark, 0, false, NULL);
+        mRtpSession->SendRtpPacket(mRtpPayloadTx, data, size, timestamp, mark, 0, false, nullptr);
     }
 }
 
@@ -496,17 +484,18 @@ void RtpEncoderNode::ProcessTextData(
         if (mRedundantLevel > 1 && mRedundantPayload > 0)
         {
             mRtpSession->SendRtpPacket(
-                    mRedundantPayload, data, size, timestamp, mark, timeDiff, 0, NULL);
+                    mRedundantPayload, data, size, timestamp, mark, timeDiff, 0, nullptr);
         }
         else
         {
             mRtpSession->SendRtpPacket(
-                    mRtpPayloadRx, data, size, timestamp, mark, timeDiff, 0, NULL);
+                    mRtpPayloadRx, data, size, timestamp, mark, timeDiff, 0, nullptr);
         }
     }
     else if (subtype == MEDIASUBTYPE_BITSTREAM_T140_RED)
     {
-        mRtpSession->SendRtpPacket(mRtpPayloadTx, data, size, timestamp, mark, timeDiff, 0, NULL);
+        mRtpSession->SendRtpPacket(
+                mRtpPayloadTx, data, size, timestamp, mark, timeDiff, 0, nullptr);
     }
 
     mMark = false;

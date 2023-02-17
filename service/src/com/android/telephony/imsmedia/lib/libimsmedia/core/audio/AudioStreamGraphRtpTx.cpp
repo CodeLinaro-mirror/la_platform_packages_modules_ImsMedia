@@ -20,7 +20,6 @@
 #include <AudioConfig.h>
 #include <IAudioSourceNode.h>
 #include <DtmfEncoderNode.h>
-#include <DtmfSenderNode.h>
 #include <AudioRtpPayloadEncoderNode.h>
 #include <RtpEncoderNode.h>
 #include <SocketWriterNode.h>
@@ -36,7 +35,7 @@ ImsMediaResult AudioStreamGraphRtpTx::create(RtpConfig* config)
 {
     IMLOGI1("[create] state[%d]", mGraphState);
 
-    if (config == NULL)
+    if (config == nullptr)
     {
         return RESULT_INVALID_PARAM;
     }
@@ -87,7 +86,7 @@ ImsMediaResult AudioStreamGraphRtpTx::update(RtpConfig* config)
 {
     IMLOGI1("[update] state[%d]", mGraphState);
 
-    if (config == NULL)
+    if (config == nullptr)
     {
         return RESULT_INVALID_PARAM;
     }
@@ -100,7 +99,7 @@ ImsMediaResult AudioStreamGraphRtpTx::update(RtpConfig* config)
         return RESULT_SUCCESS;
     }
 
-    if (mConfig != NULL)
+    if (mConfig != nullptr)
     {
         delete mConfig;
     }
@@ -155,9 +154,26 @@ ImsMediaResult AudioStreamGraphRtpTx::update(RtpConfig* config)
     return ret;
 }
 
+ImsMediaResult AudioStreamGraphRtpTx::start()
+{
+    if (mConfig == nullptr)
+    {
+        return RESULT_NOT_READY;
+    }
+
+    if (mConfig->getMediaDirection() == RtpConfig::MEDIA_DIRECTION_SEND_ONLY ||
+            mConfig->getMediaDirection() == RtpConfig::MEDIA_DIRECTION_SEND_RECEIVE)
+    {
+        return BaseStreamGraph::start();
+    }
+
+    // not started
+    return RESULT_SUCCESS;
+}
+
 bool AudioStreamGraphRtpTx::createDtmfGraph(RtpConfig* config, BaseNode* rtpEncoderNode)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return false;
     }
@@ -169,22 +185,20 @@ bool AudioStreamGraphRtpTx::createDtmfGraph(RtpConfig* config, BaseNode* rtpEnco
         return false;
     }
 
+    if (mConfig == nullptr)
+    {
+        mConfig = new AudioConfig(*audioConfig);
+    }
+
     BaseNode* pDtmfEncoderNode = new DtmfEncoderNode(mCallback);
     pDtmfEncoderNode->SetMediaType(IMS_MEDIA_AUDIO);
     pDtmfEncoderNode->SetConfig(audioConfig);
     AddNode(pDtmfEncoderNode);
     mListDtmfNodes.push_back(pDtmfEncoderNode);
 
-    BaseNode* pDtmfSenderNode = new DtmfSenderNode(mCallback);
-    pDtmfSenderNode->SetMediaType(IMS_MEDIA_AUDIO);
-    pDtmfSenderNode->SetConfig(audioConfig);
-    pDtmfEncoderNode->ConnectRearNode(pDtmfSenderNode);
-    AddNode(pDtmfSenderNode);
-    mListDtmfNodes.push_back(pDtmfSenderNode);
-
-    if (rtpEncoderNode != NULL)
+    if (rtpEncoderNode != nullptr)
     {
-        pDtmfSenderNode->ConnectRearNode(rtpEncoderNode);
+        pDtmfEncoderNode->ConnectRearNode(rtpEncoderNode);
     }
 
     return true;
@@ -193,13 +207,13 @@ bool AudioStreamGraphRtpTx::createDtmfGraph(RtpConfig* config, BaseNode* rtpEnco
 bool AudioStreamGraphRtpTx::sendDtmf(char digit, int duration)
 {
     IMLOGD1("[sendDtmf], state[%d]", mGraphState);
-    BaseNode* pDTMFNode = NULL;
+    BaseNode* pDTMFNode = nullptr;
     if (!mListDtmfNodes.empty())
     {
         pDTMFNode = mListDtmfNodes.front();
     }
 
-    if (pDTMFNode != NULL && pDTMFNode->GetNodeId() == kNodeIdDtmfEncoder)
+    if (pDTMFNode != nullptr && pDTMFNode->GetNodeId() == kNodeIdDtmfEncoder)
     {
         IMLOGD2("[sendDtmf] %c, duration[%d]", digit, duration);
         ImsMediaSubType subtype = MEDIASUBTYPE_DTMF_PAYLOAD;
@@ -225,7 +239,7 @@ void AudioStreamGraphRtpTx::processCmr(const uint32_t cmr)
 {
     BaseNode* node = findNode(kNodeIdAudioSource);
 
-    if (node != NULL)
+    if (node != nullptr)
     {
         (reinterpret_cast<IAudioSourceNode*>(node))->ProcessCmr(cmr);
     }

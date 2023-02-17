@@ -79,7 +79,7 @@ void DtmfEncoderNode::SetConfig(void* config)
 {
     AudioConfig* pConfig = reinterpret_cast<AudioConfig*>(config);
 
-    if (pConfig != NULL)
+    if (pConfig != nullptr)
     {
         mSamplingRate = pConfig->getDtmfsamplingRateKHz();
         mDuration = DTMF_DEFAULT_DURATION;
@@ -91,7 +91,7 @@ void DtmfEncoderNode::SetConfig(void* config)
 
 bool DtmfEncoderNode::IsSameConfig(void* config)
 {
-    if (config == NULL)
+    if (config == nullptr)
     {
         return true;
     }
@@ -119,9 +119,9 @@ void DtmfEncoderNode::OnDataFromFrontNode(ImsMediaSubType subtype, uint8_t* pDat
         {
             return;
         }
-        SendDataToRearNode(MEDIASUBTYPE_DTMFSTART, NULL, 0, 0, 0, 0);  // set dtmf mode true
+        SendDataToRearNode(MEDIASUBTYPE_DTMFSTART, nullptr, 0, 0, 0, 0);  // set dtmf mode true
         SendDTMFEvent(nSignal, duration);
-        SendDataToRearNode(MEDIASUBTYPE_DTMFEND, NULL, 0, 0, 0, 0);  // set dtmf mode false
+        SendDataToRearNode(MEDIASUBTYPE_DTMFEND, nullptr, 0, 0, 0, 0);  // set dtmf mode false
     }
     else
     {
@@ -162,7 +162,7 @@ void* DtmfEncoderNode::run()
             break;
         }
 
-        uint16_t nPeriod = 0;
+        uint32_t nPeriod = 0;
         uint8_t pbPayload[BUNDLE_DTMF_DATA_MAX];
         uint32_t nPayloadSize;
         uint32_t nTimestamp = ImsMediaTimer::GetTimeInMilliSeconds();
@@ -174,7 +174,7 @@ void* DtmfEncoderNode::run()
 
         bool bMarker = true;
         nPayloadSize = MakeDTMFPayload(pbPayload, mListDtmfDigit.front(), false, mVolume, nPeriod);
-        SendDataToRearNode(MEDIASUBTYPE_DTMFSTART, NULL, 0, 0, 0, 0);  // set dtmf mode true
+        SendDataToRearNode(MEDIASUBTYPE_DTMFSTART, nullptr, 0, 0, 0, 0);  // set dtmf mode true
 
         for (;;)
         {
@@ -203,7 +203,7 @@ void* DtmfEncoderNode::run()
                     }
                 }
 
-                SendDataToRearNode(MEDIASUBTYPE_DTMFEND, NULL, 0, 0, 0, 0);
+                SendDataToRearNode(MEDIASUBTYPE_DTMFEND, nullptr, 0, 0, 0, 0);
                 mListDtmfDigit.pop_front();
                 mMutex.unlock();
                 break;
@@ -229,7 +229,7 @@ void* DtmfEncoderNode::run()
             }
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 uint32_t DtmfEncoderNode::calculateDtmfDuration(uint32_t duration)
@@ -245,27 +245,13 @@ uint32_t DtmfEncoderNode::calculateDtmfDuration(uint32_t duration)
 
 bool DtmfEncoderNode::SendDTMFEvent(uint8_t digit, uint32_t duration)
 {
-    uint16_t nPeriod = 0;
+    uint32_t nPeriod = 0;
     uint8_t pbPayload[BUNDLE_DTMF_DATA_MAX];
     uint32_t nPayloadSize;
     uint32_t nTimestamp = 0;
     bool bMarker = true;
     uint32_t nDTMFDuration = calculateDtmfDuration(duration);
     uint32_t nDTMFRetransmitDuration = mRetransmitDuration * (mAudioFrameDuration / mPtime);
-
-#if 0
-    // support bundling...
-    int32_t  nFrameBundlingSize = 1;
-    if (nFrameBundlingSize > 1) {
-        uint32_t nBundlingDuration;
-        uint8_t nRemainedTime;
-        nBundlingDuration = nFrameBundlingSize * AUDIO_FRAME_DURATION_INTERVAL;
-        nRemainedTime = nDTMFRetransmitDuration % nBundlingDuration;
-        if (nRemainedTime > 0) {
-            nDTMFRetransmitDuration += (nBundlingDuration - nRemainedTime);
-        }
-    }
-#endif
 
     // make and send DTMF packet
     for (nPeriod = mAudioFrameDuration; nPeriod < nDTMFDuration; nPeriod += mAudioFrameDuration)
@@ -321,7 +307,7 @@ bool DtmfEncoderNode::convertSignal(uint8_t digit, uint8_t& signal)
 }
 
 uint32_t DtmfEncoderNode::MakeDTMFPayload(
-        uint8_t* pbPayload, uint8_t digit, bool bEnd, uint8_t nVolume, uint16_t nPeriod)
+        uint8_t* pbPayload, uint8_t digit, bool bEnd, uint8_t nVolume, uint32_t nPeriod)
 {
     // Event: 8 bits
     pbPayload[0] = digit;

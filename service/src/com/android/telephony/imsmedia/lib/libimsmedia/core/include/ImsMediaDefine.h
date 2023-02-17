@@ -23,13 +23,13 @@
 
 #define DEFAULT_MTU     1500
 #define SEQ_ROUND_QUARD 655  // 1% of FFFF
-#define USHORT_SEQ_ROUND_COMPARE(a, b)                                              \
-    (((a >= b) && ((b >= SEQ_ROUND_QUARD) || ((a <= 0xffff - SEQ_ROUND_QUARD)))) || \
-            ((a <= SEQ_ROUND_QUARD) && (b >= 0xffff - SEQ_ROUND_QUARD)))
+#define USHORT_SEQ_ROUND_COMPARE(a, b)                                                      \
+    ((((a) >= (b)) && (((b) >= SEQ_ROUND_QUARD) || (((a) <= 0xffff - SEQ_ROUND_QUARD)))) || \
+            (((a) <= SEQ_ROUND_QUARD) && ((b) >= 0xffff - SEQ_ROUND_QUARD)))
 #define TS_ROUND_QUARD 3000
 #define USHORT_TS_ROUND_COMPARE(a, b)                                             \
-    (((a >= b) && ((b >= TS_ROUND_QUARD) || ((a <= 0xffff - TS_ROUND_QUARD)))) || \
-            ((a <= TS_ROUND_QUARD) && (b >= 0xffff - TS_ROUND_QUARD)))
+    (((a) >= (b) && (b) >= TS_ROUND_QUARD) || ((a) <= 0xffff - TS_ROUND_QUARD) || \
+            ((a) <= TS_ROUND_QUARD && (b) >= 0xffff - TS_ROUND_QUARD))
 
 using namespace android::telephony::imsmedia;
 
@@ -50,9 +50,8 @@ enum kImsMediaEventType
     kImsMediaEventStateChanged,
     kImsMediaEventFirstPacketReceived,
     kImsMediaEventHeaderExtensionReceived,
+    kImsMediaEventMediaQualityStatus,
     kImsMediaEventMediaInactivity,
-    kImsMediaEventPacketLoss,
-    kImsMediaEventNotifyJitter,
     kImsMediaEventResolutionChanged,
     kImsMediaEventNotifyVideoDataUsage,
     kImsMediaEventNotifyRttReceived,
@@ -94,26 +93,6 @@ enum ImsMediaStreamType
     kStreamRtpTx,
     kStreamRtpRx,
     kStreamRtcp,
-};
-
-enum kImsMediaDtmfNotify
-{
-    kDtmfKey0 = 600,
-    kDtmfKey1,
-    kDtmfKey2,
-    kDtmfKey3,
-    kDtmfKey4,
-    kDtmfKey5,
-    kDtmfKey6,
-    kDtmfKey7,
-    kDtmfKey8,
-    kDtmfKey9,
-    kDtmfKeySTAR,
-    kDtmfKeyPOUND,
-    kDtmfKeyA,
-    kDtmfKeyB,
-    kDtmfKeyC,
-    kDtmfKeyD,
 };
 
 enum kImsMediaStreamType
@@ -327,9 +306,7 @@ enum ImsMediaAudioMsgResponse
     kAudioConfirmConfigResponse,
     kAudioFirstMediaPacketInd,
     kAudioRtpHeaderExtensionInd,
-    kAudioMediaInactivityInd,
-    kAudioPacketLossInd,
-    kAudioJitterInd,
+    kAudioMediaQualityStatusInd,
     kAudioTriggerAnbrQueryInd,
     kAudioDtmfReceivedInd,
     kAudioCallQualityChangedInd,
@@ -381,13 +358,13 @@ enum ImsMediaTextMsgResponse
     kTextSessionClosed,
 };
 
-#define UNDEFINED_SOCKET_FD                        -1
-#define T140_BUFFERING_TIME                        300
-#define RTT_MAX_CHAR_PER_SEC                       30  // ATIS_GTT : 30 characters per second
-#define RTT_MAX_UNICODE_UTF8                       4
-#define MAX_RTT_LEN                                RTT_MAX_CHAR_PER_SEC* RTT_MAX_UNICODE_UTF8
-#define T140_MAX_CHUNK                             1
-#define PAYLOADENCODER_TEXT_MAX_REDUNDANT_INTERVAL 16383
+#define UNDEFINED_SOCKET_FD                        (-1)
+#define T140_BUFFERING_TIME                        (300)
+#define RTT_MAX_CHAR_PER_SEC                       (30)  // ATIS_GTT : 30 characters per second
+#define RTT_MAX_UNICODE_UTF8                       (4)
+#define MAX_RTT_LEN                                (RTT_MAX_CHAR_PER_SEC * RTT_MAX_UNICODE_UTF8)
+#define T140_MAX_CHUNK                             (1)
+#define PAYLOADENCODER_TEXT_MAX_REDUNDANT_INTERVAL (16383)
 
 struct EventParamOpenSession
 {
@@ -396,7 +373,7 @@ public:
     int rtpFd;
     int rtcpFd;
     EventParamOpenSession(
-            int rtp = UNDEFINED_SOCKET_FD, int rtcp = UNDEFINED_SOCKET_FD, void* config = NULL) :
+            int rtp = UNDEFINED_SOCKET_FD, int rtcp = UNDEFINED_SOCKET_FD, void* config = nullptr) :
             mConfig(config),
             rtpFd(rtp),
             rtcpFd(rtcp)
@@ -470,7 +447,11 @@ enum SessionState
 {
     /** The state that the session is created but graph is not created */
     kSessionStateOpened,
-    /** The state that the session is created and the Rtp StreamGraphs are running */
+    /** The state that the session is created and the TX rtp StreamGraphs are running */
+    kSessionStateSending,
+    /** The state that the session is created and the RX rtp StreamGraphs are running */
+    kSessionStateReceiving,
+    /** The state that the session is created and the both TX and Rx rtp StreamGraphs are running */
     kSessionStateActive,
     /** The state that the session is created and the Rtp StreamGraphs is not running */
     kSessionStateSuspended,
@@ -509,6 +490,7 @@ enum kRtpOptionalType
     kReportPacketLossGap,
 };
 
+/** TODO: change the name to avoid confusion by similarity */
 struct RtpPacket
 {
 public:
@@ -517,7 +499,7 @@ public:
             seqNum(0),
             TTL(0),
             jitter(0),
-            delay(0),
+            arrival(0),
             rtpDataType(kRtpDataTypeNoData),
             status(kRtpStatusNotDefined)
     {
@@ -528,17 +510,9 @@ public:
         seqNum = p.seqNum;
         TTL = p.TTL;
         jitter = p.jitter;
+        arrival = p.arrival;
         rtpDataType = p.rtpDataType;
         status = p.status;
-    }
-    RtpPacket(const RtpPacket* p)
-    {
-        ssrc = p->ssrc;
-        seqNum = p->seqNum;
-        TTL = p->TTL;
-        jitter = p->jitter;
-        rtpDataType = p->rtpDataType;
-        status = p->status;
     }
 
     uint32_t ssrc;
@@ -546,8 +520,8 @@ public:
     uint32_t TTL;
     /** transit time difference */
     int32_t jitter;
-    /** delay from arrival to play */
-    int32_t delay;
+    /** arrival time */
+    int32_t arrival;
     kRtpDataType rtpDataType;
     kRtpPacketStatus status;
 };
@@ -556,18 +530,24 @@ public:
  * @brief It is lost packet data structure to store the start number of packet sequence and the
  * number of lost packets
  */
-struct LostPktEntry
+struct LostPacket
 {
 public:
-    LostPktEntry(uint16_t s = 0, uint32_t p1 = 0, uint32_t p2 = 0) :
+    LostPacket(uint16_t s = 0, uint32_t num = 0, uint32_t time = 0, uint32_t opt = 0) :
             seqNum(s),
-            param1(p1),
-            param2(p2)
+            numLoss(num),
+            markedTime(time),
+            option(opt)
     {
     }
+    /** The rtp sequence number of beginning of lost packet */
     uint16_t seqNum;
-    uint32_t param1;
-    uint32_t param2;
+    /** The number of lost packets */
+    uint32_t numLoss;
+    /** The time in milliseconds when determined to lost */
+    uint32_t markedTime;
+    /** optional parameter for nack */
+    uint32_t option;
 };
 
 struct tRtpHeaderExtensionInfo
@@ -583,9 +563,13 @@ struct tRtpHeaderExtensionInfo
     }
     tRtpHeaderExtensionInfo& operator=(const tRtpHeaderExtensionInfo& extension)
     {
-        nDefinedByProfile = extension.nDefinedByProfile;
-        nLength = extension.nLength;
-        nExtensionData = extension.nExtensionData;
+        if (this != &extension)
+        {
+            nDefinedByProfile = extension.nDefinedByProfile;
+            nLength = extension.nLength;
+            nExtensionData = extension.nExtensionData;
+        }
+
         return *this;
     }
 };
@@ -596,10 +580,10 @@ struct tRtpHeaderExtensionInfo
 class RtpAddress
 {
 public:
-    RtpAddress(const char* ip = NULL, uint32_t p = 0)
+    RtpAddress(const char* ip = nullptr, uint32_t p = 0)
     {
         memset(this->ipAddress, 0, MAX_IP_LEN);
-        if (ip != NULL)
+        if (ip != nullptr)
         {
             std::strncpy(ipAddress, ip, MAX_IP_LEN);
         }
@@ -614,9 +598,13 @@ public:
     }
     RtpAddress& operator=(const RtpAddress& address)
     {
-        memset(this->ipAddress, 0, MAX_IP_LEN);
-        std::strncpy(this->ipAddress, address.ipAddress, MAX_IP_LEN);
-        this->port = address.port;
+        if (this != &address)
+        {
+            memset(this->ipAddress, 0, MAX_IP_LEN);
+            std::strncpy(this->ipAddress, address.ipAddress, MAX_IP_LEN);
+            this->port = address.port;
+        }
+
         return *this;
     }
     bool operator==(const RtpAddress& address)

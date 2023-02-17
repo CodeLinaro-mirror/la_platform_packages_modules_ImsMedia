@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef BASE_SESSION_LISTENER_H
-#define BASE_SESSION_LISTENER_H
+#ifndef BASE_STREAM_GRAPH_H
+#define BASE_STREAM_GRAPH_H
 
 #include <ImsMediaDefine.h>
 #include <StreamScheduler.h>
@@ -33,12 +33,12 @@ class BaseStreamGraph
 protected:
     virtual ImsMediaResult create(RtpConfig* config) = 0;
     virtual ImsMediaResult update(RtpConfig* config) = 0;
-    virtual void AddNode(BaseNode* pNode, bool bReverse = true);
-    virtual void RemoveNode(BaseNode* pNode);
-    virtual ImsMediaResult startNodes();
-    virtual ImsMediaResult stopNodes();
-    virtual void deleteNodes();
-    virtual BaseNode* findNode(kBaseNodeId id);
+    void AddNode(BaseNode* pNode, bool bReverse = true);
+    void RemoveNode(BaseNode* pNode);
+    ImsMediaResult startNodes();
+    ImsMediaResult stopNodes();
+    void deleteNodes();
+    BaseNode* findNode(kBaseNodeId id);
 
 public:
     /**
