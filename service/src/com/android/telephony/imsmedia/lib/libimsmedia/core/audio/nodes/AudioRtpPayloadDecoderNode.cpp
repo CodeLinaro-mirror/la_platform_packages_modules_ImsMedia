@@ -179,6 +179,16 @@ void AudioRtpPayloadDecoderNode::DecodePayloadAmr(uint8_t* pData, uint32_t nData
         mBitReader.Read(4);
     }
 
+#ifdef SIMULATE_CMR_AMR
+    const int kMaxMode = mCodecType == kAudioCodecAmrWb ? 9 : 8;
+    static int sCmr = 0;
+    static int sCount = 0;
+    if ((sCount++ % 250) == 0)  // every 5 second
+    {
+        mCallback->SendEvent(kRequestAudioCmr, (sCmr++ % kMaxMode));
+    }
+#endif
+
     if (cmr != mPrevCMR)
     {
         if ((mCodecType == kAudioCodecAmr && cmr <= 7) ||
@@ -270,6 +280,16 @@ void AudioRtpPayloadDecoderNode::DecodePayloadEvs(uint8_t* pData, uint32_t nData
     kRtpPyaloadHeaderMode eEVSReceivedPHFormat = kRtpPyaloadHeaderModeEvsCompact;
     kEvsCodecMode kEvsCodecMode = kEvsCodecModePrimary;
 
+#ifdef SIMULATE_CMR_EVS
+    const int kMaxMode = 12;
+    static int sCmr = 1;
+    static int sCount = 0;
+    if ((sCount++ % 250) == 0)  // every 5 second
+    {
+        mCallback->SendEvent(kRequestAudioCmrEvs, kEvsCmrCodeTypeSwb, (sCmr++ % kMaxMode));
+    }
+#endif
+
     // uint32_t nEVSBW = 0;
     // uint32_t nEVSBR = 0;
     uint32_t nEVSCompactId = 0;
@@ -320,7 +340,8 @@ void AudioRtpPayloadDecoderNode::DecodePayloadEvs(uint8_t* pData, uint32_t nData
 
             mBitReader.ReadByteBuffer(mPayload, nDataBitSize);
 
-            IMLOGD6("[DecodePayloadEvs] Result=%02X %02X %02X %02X, len=%d,nFrameType=%d",
+            IMLOGD_PACKET6(IM_PACKET_LOG_PH,
+                    "[DecodePayloadEvs] Result=%02X %02X %02X %02X, len=%d,nFrameType=%d",
                     mPayload[0], mPayload[1], mPayload[2], mPayload[3], nDataSize, nFrameType);
 
             SendDataToRearNode(MEDIASUBTYPE_RTPPAYLOAD, mPayload, nDataSize, timestamp, bMark,
@@ -473,7 +494,8 @@ void AudioRtpPayloadDecoderNode::DecodePayloadEvs(uint8_t* pData, uint32_t nData
                 mPayload[0] = mPayload[0] + (nLastBit0 << 7);
             }
 
-            IMLOGD6("[DecodePayloadEvs] result = %02X %02X %02X %02X, len=%d, nFrameType=%d",
+            IMLOGD_PACKET6(IM_PACKET_LOG_PH,
+                    "[DecodePayloadEvs] result = %02X %02X %02X %02X, len=%d, nFrameType=%d",
                     mPayload[0], mPayload[1], mPayload[2], mPayload[3], nDataSize, nFrameType);
 
             SendDataToRearNode(MEDIASUBTYPE_RTPPAYLOAD, mPayload, nDataSize, timestamp, bMark,
@@ -652,7 +674,8 @@ void AudioRtpPayloadDecoderNode::DecodePayloadEvs(uint8_t* pData, uint32_t nData
                 mBitReader.Read(nPaddingSize);
             }
 
-            IMLOGD6("[DecodePayloadEvs] result = %02X %02X %02X %02X, len=%d, eRate=%d",
+            IMLOGD_PACKET6(IM_PACKET_LOG_PH,
+                    "[DecodePayloadEvs] result = %02X %02X %02X %02X, len=%d, eRate=%d",
                     mPayload[0], mPayload[1], mPayload[2], mPayload[3], bufferSize, toc_ft_b);
 
             SendDataToRearNode(MEDIASUBTYPE_RTPPAYLOAD, mPayload, bufferSize, timestamp,
@@ -733,6 +756,11 @@ bool AudioRtpPayloadDecoderNode::ProcessCMRForEVS(
 
     IMLOGD2("[ProcessCMRForEVS] Change request bnadwidth[%d], bitrate[%d]", eNewEVSCMRCodeType,
             eNewEVSCMRCodeDefine);
-    // TODO: replace this with latest params
+
+    if (mCallback)
+    {
+        mCallback->SendEvent(kRequestAudioCmrEvs, eNewEVSCMRCodeType, eNewEVSCMRCodeDefine);
+    }
+
     return true;
 }
