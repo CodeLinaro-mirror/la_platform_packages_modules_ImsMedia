@@ -108,6 +108,16 @@ enum ImsMediaType
     IMS_MEDIA_TEXT,
 };
 
+enum AccessNetworkType
+{
+    ACCESS_NETWORK_UNKNOWN = 0,
+    ACCESS_NETWORK_GERAN = 1,
+    ACCESS_NETWORK_UTRAN = 2,
+    ACCESS_NETWORK_EUTRAN = 3,
+    ACCESS_NETWORK_IWLAN = 5,
+    ACCESS_NETWORK_NGRAN = 6,
+};
+
 enum kProtocolType
 {
     kProtocolRtp = 0,
@@ -297,6 +307,8 @@ enum ImsMediaAudioMsgRequest
     kAudioSendDtmf,
     kAudioSendRtpHeaderExtension,
     kAudioSetMediaQualityThreshold,
+    kAudioRequestRtpReceptionStats = 112,
+    kAudioAdjustDelay,
 };
 
 enum ImsMediaAudioMsgResponse
@@ -313,6 +325,7 @@ enum ImsMediaAudioMsgResponse
     kAudioDtmfReceivedInd,
     kAudioCallQualityChangedInd,
     kAudioSessionClosed,
+    kAudioNotifyRtpReceptionStats,
 };
 
 enum ImsMediaVideoMsgRequest
@@ -412,18 +425,18 @@ enum kVideoCodecType
     kVideoCodecHevc,
 };
 
-enum kRtpPyaloadHeaderMode
+enum kRtpPayloadHeaderMode
 {
     // Amr mode
-    kRtpPyaloadHeaderModeAmrOctetAligned = 0,  // octet aligned mode
-    kRtpPyaloadHeaderModeAmrEfficient = 1,     // efficient mode
+    kRtpPayloadHeaderModeAmrOctetAligned = 0,  // octet aligned mode
+    kRtpPayloadHeaderModeAmrEfficient = 1,     // efficient mode
                                                // Video packetization mode
-    kRtpPyaloadHeaderModeSingleNalUnit = 0,    // packet mode 0
-    kRtpPyaloadHeaderModeNonInterleaved = 1,   // packet mode 1
+    kRtpPayloadHeaderModeSingleNalUnit = 0,    // packet mode 0
+    kRtpPayloadHeaderModeNonInterleaved = 1,   // packet mode 1
                                                // Evs mode
-    kRtpPyaloadHeaderModeEvsCompact = 0,       // EVS compact format 0
-    kRtpPyaloadHeaderModeEvsHeaderFull = 1,    // EVS header-full format 1
-    kRtpPyaloadHeaderModeMax
+    kRtpPayloadHeaderModeEvsCompact = 0,       // EVS compact format 0
+    kRtpPayloadHeaderModeEvsHeaderFull = 1,    // EVS header-full format 1
+    kRtpPayloadHeaderModeMax
 };
 
 enum kIpVersion
@@ -507,6 +520,7 @@ public:
             seqNum(0),
             TTL(0),
             jitter(0),
+            timestamp(0),
             arrival(0),
             rtpDataType(kRtpDataTypeNoData),
             status(kRtpStatusNotDefined)
@@ -518,6 +532,7 @@ public:
         seqNum = p.seqNum;
         TTL = p.TTL;
         jitter = p.jitter;
+        timestamp = p.timestamp;
         arrival = p.arrival;
         rtpDataType = p.rtpDataType;
         status = p.status;
@@ -528,6 +543,7 @@ public:
     uint32_t TTL;
     /** transit time difference */
     int32_t jitter;
+    int32_t timestamp;
     /** arrival time */
     int32_t arrival;
     kRtpDataType rtpDataType;

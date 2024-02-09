@@ -219,7 +219,8 @@ public abstract class RtpConfig implements Parcelable {
     @Override
     public int hashCode() {
         return Objects.hash(mDirection, mAccessNetwork, mRemoteRtpAddress, mRtcpConfig,
-            mDscp, mRxPayloadTypeNumber, mTxPayloadTypeNumber, mSamplingRateKHz, mRtpContextParams);
+            mDscp, mRxPayloadTypeNumber, mTxPayloadTypeNumber, mSamplingRateKHz,
+            mRtpContextParams);
     }
 
     @Override
