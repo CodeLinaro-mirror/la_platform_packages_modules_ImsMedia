@@ -38,6 +38,7 @@ using namespace android::telephony::imsmedia;
 #define MEDIA_DIRECTION_CONTAINS_RECEIVE(a)            \
     ((a) == RtpConfig::MEDIA_DIRECTION_SEND_RECEIVE || \
             (a) == RtpConfig::MEDIA_DIRECTION_RECEIVE_ONLY)
+#define MAX_TIME_FACTOR (1000)
 
 MediaQualityAnalyzer::MediaQualityAnalyzer()
 {
@@ -61,7 +62,10 @@ MediaQualityAnalyzer::MediaQualityAnalyzer()
     mCountRtcpInactivity = 0;
     mNumRtcpPacketReceived = 0;
     mReceptionInterval = 0;
+    mLatestRtcpSrTimestamp = 0;
+    mLatestRtcpSrNtpTimestamp = 0;
     mLatestRoundTripDelayMs = 0;
+    mTimeFactor = 1;
     reset();
 }
 
@@ -177,13 +181,14 @@ void MediaQualityAnalyzer::stop()
     reset();
 }
 
-void MediaQualityAnalyzer::collectInfo(const int32_t streamType, RtpPacket* packet)
+void MediaQualityAnalyzer::collectInfo(const int32_t streamType, uint64_t param)
 {
-    if (streamType == kStreamRtpTx && packet != nullptr)
+    if (streamType == kStreamRtpTx && param != 0)
     {
+        RtpPacket* packet = reinterpret_cast<RtpPacket*>(param);
         mListTxPacket.push_back(packet);
 
-        if (mListTxPacket.size() >= MAX_NUM_PACKET_STORED)
+        if (mListTxPacket.size() > MAX_NUM_PACKET_STORED)
         {
             RtpPacket* pPacket = mListTxPacket.front();
             mListTxPacket.pop_front();
@@ -192,8 +197,9 @@ void MediaQualityAnalyzer::collectInfo(const int32_t streamType, RtpPacket* pack
 
         mCallQuality.setNumRtpPacketsTransmitted(mCallQuality.getNumRtpPacketsTransmitted() + 1);
     }
-    else if (streamType == kStreamRtpRx && packet != nullptr)
+    else if (streamType == kStreamRtpRx && param != 0)
     {
+        RtpPacket* packet = reinterpret_cast<RtpPacket*>(param);
         // for call quality report
         mCallQuality.setNumRtpPacketsReceived(mCallQuality.getNumRtpPacketsReceived() + 1);
 
@@ -234,7 +240,7 @@ void MediaQualityAnalyzer::collectInfo(const int32_t streamType, RtpPacket* pack
         mNumRxPacket++;
         mListRxPacket.push_back(packet);
 
-        if (mListRxPacket.size() >= MAX_NUM_PACKET_STORED)
+        if (mListRxPacket.size() > MAX_NUM_PACKET_STORED)
         {
             RtpPacket* pPacket = mListRxPacket.front();
             mListRxPacket.pop_front();
@@ -249,6 +255,18 @@ void MediaQualityAnalyzer::collectInfo(const int32_t streamType, RtpPacket* pack
         mNumRtcpPacketReceived++;
         IMLOGD_PACKET1(
                 IM_PACKET_LOG_RTP, "[collectInfo] rtcp received[%d]", mNumRtcpPacketReceived);
+
+        if (param != 0)
+        {
+            RtcpSr* rtcpSr = reinterpret_cast<RtcpSr*>(param);
+            uint64_t ntpTs = (static_cast<uint64_t>(rtcpSr->ntpTimestampMsw) << 32) |
+                    rtcpSr->ntpTimestampLsw;
+            IMLOGD_PACKET2(IM_PACKET_LOG_RTP, "[collectInfo] rtcp-sr : ts=%d, ntp=%ld",
+                    rtcpSr->rtpTimestamp, ntpTs);
+            mLatestRtcpSrTimestamp = rtcpSr->rtpTimestamp;
+            mLatestRtcpSrNtpTimestamp = ntpTs;
+            delete rtcpSr;
+        }
     }
 }
 
@@ -648,8 +666,8 @@ void MediaQualityAnalyzer::processRtpReceptionStats(const int32_t timeCount)
         if (!mListRxPacket.empty())
         {
             stats->setRtpTimestamp(mListRxPacket.back()->timestamp);
-            stats->setRtpSequenceNumber(mListRxPacket.back()->seqNum);
-            stats->setTimeDurationMs(mListRxPacket.back()->arrival);
+            stats->setRtcpSrTimestamp(mLatestRtcpSrTimestamp);
+            stats->setRtcpSrNtpTimestamp(mLatestRtcpSrNtpTimestamp);
             stats->setRoundTripTimeMs(mLatestRoundTripDelayMs);
             uint32_t meanDelay = mListPlayoutDelay.empty()
                     ? 0
@@ -659,7 +677,6 @@ void MediaQualityAnalyzer::processRtpReceptionStats(const int32_t timeCount)
             mListPlayoutDelay.clear();
         }
 
-        IMLOGD1("[processRtpReceptionStats] stats=%s", stats->printDebugString());
         mCallback->SendEvent(kAudioNotifyRtpReceptionStats, reinterpret_cast<uint64_t>(stats));
     }
 }
@@ -669,6 +686,8 @@ void MediaQualityAnalyzer::notifyCallQuality()
     if (mCallback != nullptr)
     {
         mCallQuality.setCallDuration(ImsMediaTimer::GetTimeInMilliSeconds() - mTimeStarted);
+        mCallQuality.setCodecType(convertAudioCodecType(
+                mCodecType, ImsMediaAudioUtil::FindMaxEvsBandwidthFromRange(mCodecAttribute)));
 
         IMLOGD1("[notifyCallQuality] duration[%d]", mCallQuality.getCallDuration());
         CallQuality* callQuality = new CallQuality(mCallQuality);
@@ -735,6 +754,19 @@ uint32_t MediaQualityAnalyzer::getLostPacketSize()
             });
 }
 
+void MediaQualityAnalyzer::setEventTimeFactor(const uint32_t timeFactor)
+{
+    if (timeFactor > MAX_TIME_FACTOR)
+    {
+        IMLOGW1("[setEventTimeFactor] event time factor is over the maximum[%d]", MAX_TIME_FACTOR);
+        mTimeFactor = MAX_TIME_FACTOR;
+    }
+    else
+    {
+        mTimeFactor = timeFactor == 0 ? 1 : timeFactor;
+    }
+}
+
 void MediaQualityAnalyzer::SendEvent(uint32_t event, uint64_t paramA, uint64_t paramB)
 {
     AddEvent(event, paramA, paramB);
@@ -760,8 +792,7 @@ void MediaQualityAnalyzer::processEvent(uint32_t event, uint64_t paramA, uint64_
             collectOptionalInfo(kAudioPlayingStatus, 0, paramA);
             break;
         case kCollectPacketInfo:
-            collectInfo(
-                    static_cast<ImsMediaStreamType>(paramA), reinterpret_cast<RtpPacket*>(paramB));
+            collectInfo(static_cast<ImsMediaStreamType>(paramA), paramB);
             break;
         case kCollectOptionalInfo:
             if (paramA != 0)
@@ -821,7 +852,7 @@ void* MediaQualityAnalyzer::run()
             break;
         }
 
-        nextTime += MESSAGE_PROCESSING_INTERVAL;
+        nextTime += MESSAGE_PROCESSING_INTERVAL / mTimeFactor;
         uint64_t nCurrTime = ImsMediaTimer::GetTimeInMicroSeconds();
         int64_t nTime = nextTime - nCurrTime;
 
@@ -858,10 +889,10 @@ void* MediaQualityAnalyzer::run()
         uint32_t currTimeInMsec = ImsMediaTimer::GetTimeInMilliSeconds();
 
         // process every TIMER_INTERVAL
-        if (currTimeInMsec - prevTimeInMsec >= TIMER_INTERVAL)
+        if (currTimeInMsec - prevTimeInMsec >= TIMER_INTERVAL / mTimeFactor)
         {
             processData(++timeCount);
-            prevTimeInMsec += TIMER_INTERVAL;
+            prevTimeInMsec += TIMER_INTERVAL / mTimeFactor;
         }
     }
 
